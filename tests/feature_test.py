@@ -50,7 +50,7 @@ async def main():
         # pages
         await pg.evaluate("()=>{for(let i=0;i<4;i++)S.designs.push(newDesign('X'+i,210,297));render()}")
         await pg.click('.side .pvh .lnk'); await pg.wait_for_timeout(100)
-        await pg.click('#vnext'); check(await pg.evaluate("document.getElementById('vpg').textContent")=='02 / 02','page buttons in viewer')
+        await pg.click('#vnext'); check(await pg.evaluate("document.getElementById('vpg').textContent")=='02 / 07','page buttons in viewer (overview + 6 designs)')
         await pg.keyboard.press('Escape')
         # ---- viewer, narrow panels
         for w,h in ((280,420),(400,760)):
