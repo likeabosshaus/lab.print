@@ -1,6 +1,6 @@
 {
-  "version": "0.1.2",
-  "notes": "ขยายดูใบสั่งพิมพ์เต็มจอ + Export / Import settings สำหรับแชร์ในทีม",
+  "version": "0.1.3",
+  "notes": "ใบสั่งพิมพ์: หน้าภาพรวม + แยกหน้าละแบบ ภาพใหญ่ขึ้น",
   "files": [
     "index.html",
     "host/host.jsx",

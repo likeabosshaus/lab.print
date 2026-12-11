@@ -140,6 +140,11 @@ button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:
 .vpaper{background:#fff;box-shadow:0 6px 28px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none}
 .vpaper svg{display:block;pointer-events:none}
 @media(max-width:339px){.vhide{display:none}}
+.pgnav{display:flex;align-items:center;gap:8px;margin-top:6px}
+.pgnav .btn{width:26px;padding:0;font-size:14px}
+.pgnav .btn[disabled]{opacity:.35;cursor:default}
+.pgl{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgl b{color:var(--ink);font-weight:500;font-size:10.5px}
 .share{border:1px solid var(--ink);border-radius:6px;padding:10px 12px;margin-bottom:18px}
 .share h3{font-weight:500;font-size:12px;margin:0 0 2px}
 .tree{font-family:var(--mono);font-size:10.5px;line-height:1.65;white-space:pre;overflow:auto;background:var(--fld);border-radius:5px;padding:10px;margin:0}
@@ -203,7 +208,7 @@ button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:
 </div>
 <div class="ov" id="ov"><div class="mh" id="mh"></div><div class="mb" id="mb"></div></div>
 <div class="vw" id="vw" role="dialog" aria-label="ใบสั่งพิมพ์ขนาดเต็ม">
-  <div class="vh"><b>ใบสั่งพิมพ์</b><button class="vbtn vhide" id="vsvg" type="button">SVG ↓</button><button class="vbtn" id="vclose" type="button">ปิด</button></div>
+  <div class="vh"><b>ใบสั่งพิมพ์ <span id="vlabel" style="font-weight:400;color:#a8a8a8"></span></b><button class="vbtn vhide" id="vsvg" type="button">SVG ↓</button><button class="vbtn" id="vclose" type="button">ปิด</button></div>
   <div class="vb" id="vb"><div class="vstage"><div class="vpaper" id="vpaper"></div></div></div>
   <div class="vf">
     <span id="vpages" style="display:inline-flex;align-items:center;gap:2px"><button class="vbtn" id="vprev" type="button" aria-label="หน้าก่อน">‹</button><span class="vpg" id="vpg"></span><button class="vbtn" id="vnext" type="button" aria-label="หน้าถัดไป">›</button></span>
@@ -219,7 +224,7 @@ const VERSION='__VERSION__',REPO='__REPO__',BRANCH='main';
 const CEP=!!window.__adobe_cep__;
 const nreq=CEP?(window.require||(window.cep_node&&window.cep_node.require)):null;
 const nfs=nreq?nreq('fs'):null,npath=nreq?nreq('path'):null,nos=nreq?nreq('os'):null;
-let DOC={none:true},THUMB={},UPD=null,busy=false;
+let DOC={none:true},THUMB={},THUMBURL={},UPD=null,busy=false;
 /* ---------- storage (try/catch: falls back to memory) ---------- */
 const KEY='labprint.v1';
 const mem={};
@@ -255,8 +260,9 @@ let S=Object.assign({
   fmt:{pdf:true,ai:true,jpg:true,eps:false,svg:false,tiff:false,zip:false},
   opt:{pdfStd:'PDF/X-4',aiVer:'เวอร์ชันปัจจุบัน',jpgPpi:150,ascii:false,outline:true,embed:true},
   bleed:{mode:'auto',custom:3,marks:true},
-  cmyk:false,page:0
+  cmyk:false,page:0,sheetMode:'split'
 },load('state',{}));
+if(!S.sheetMode)S.sheetMode='split';
 if(!S.opt.font)S.opt.font=S.opt.outline===false?'embed':'outline';if(!S.opt.img)S.opt.img=S.opt.embed===false?'link':'embed';
 function saveS(){save('state',S);persistDoc()}
 
@@ -330,13 +336,37 @@ function wrap(t,size,maxW,maxLines,weight){
 const one=(t,size,maxW,weight)=>wrap(t||'—',size,maxW,1,weight)[0]||'—';
 function tx(x,y,s,size,o){o=o||{};return '<text x="'+x+'" y="'+y+'" font-size="'+size+'" font-weight="'+(o.w||400)+'" fill="'+(o.c||'#111')+'"'+(o.f==='m'?' font-family="'+MONO+'" letter-spacing=".2"':'')+(o.a?' text-anchor="'+o.a+'"':'')+(o.u?' text-decoration="underline"':'')+(o.op?' fill-opacity="'+o.op+'"':'')+(o.id?' id="'+o.id+'"':'')+(o.t?' transform="'+o.t+'"':'')+'>'+esc(s)+'</text>'}
 const p2=n=>String(n).padStart(2,'0');
-function sheetSVG(page,withFonts){
-  const A=active(),pages=Math.max(1,Math.ceil(A.length/PER)),items=A.slice(page*PER,page*PER+PER),J=S.job,f=n=>n.toFixed(1);
-  const sp=CEP&&DOC.checks&&DOC.checks.spots||[];
-  const X0=14,Y0=14,X1=828,Y1=581,MID=432,NAV=46,LX=30,RX=416;
+/* page plan: 'split' = overview + one page per design (default) · 'combined' = up to 4 designs per page */
+const OV=8;
+function sheetPlan(){const A=active(),n=A.length,pl=[];
+  if(S.sheetMode==='combined'||!n){const c=Math.max(1,Math.ceil(n/PER));for(let i=0;i<c;i++)pl.push({t:'combo',from:i*PER,items:A.slice(i*PER,i*PER+PER)});return pl}
+  if(n===1)return [{t:'detail',i:0,solo:true}];
+  for(let i=0;i<n;i+=OV)pl.push({t:'overview',from:i,items:A.slice(i,i+OV)});
+  for(let i=0;i<n;i++)pl.push({t:'detail',i});return pl}
+const pageCount=()=>sheetPlan().length;
+function pageLabel(k){const p=sheetPlan()[k];if(!p)return '';const A=active();
+  return p.t==='overview'?'ภาพรวม':p.t==='detail'?'แบบที่ '+(p.i+1)+(A[p.i]?' · '+A[p.i].name:''):'แบบที่ '+(p.from+1)+(p.items.length>1?'–'+(p.from+p.items.length):'')}
+const thumbSrc=(d,pdf)=>CEP&&d.ab!=null?(pdf?THUMB[d.ab]:(THUMBURL[d.ab]||THUMB[d.ab])):null;
+function artSVG(d,idx,x,y,w,hh,o){
+  const f=n=>n.toFixed(1),b=bleedOf(d),big=!!o.big,fs=big?9:7.5,off=big?16:12,cx=x+w/2,cy=y+hh/2,th=thumbSrc(d,o.pdf);
+  let s='<g id="design_'+idx+'">';
+  if(b){const g=big?5:3.5;s+='<rect x="'+f(x-g)+'" y="'+f(y-g)+'" width="'+f(w+2*g)+'" height="'+f(hh+2*g)+'" fill="none" stroke="#8a8a86" stroke-width=".6" stroke-dasharray="2.5 2"/>'}
+  s+='<rect id="art_'+idx+'" x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(hh)+'" fill="#fff" stroke="#111" stroke-width=".8"/>';
+  if(th)s+='<image href="'+th+'" x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(hh)+'" preserveAspectRatio="none"/><rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(hh)+'" fill="none" stroke="#111" stroke-width=".8"/>';
+  else s+='<path d="M'+f(cx-5)+' '+f(cy)+'h10M'+f(cx)+' '+f(cy-5)+'v10" stroke="#b9b9b5" stroke-width=".6" fill="none"/>'+(hh>46&&w>60?tx(f(cx),f(cy+16),'ARTBOARD '+p2(idx),6,{f:'m',c:'#a5a5a1',a:'middle'}):'');
+  if(o.dims!==false){
+    const dy=y-off;s+='<path d="M'+f(x)+' '+f(dy)+'h'+f(w)+'M'+f(x)+' '+f(dy-3.5)+'v7M'+f(x+w)+' '+f(dy-3.5)+'v7" stroke="#111" stroke-width=".6" fill="none"/>';
+    s+=tx(f(cx),f(dy-5),toU(d.w)+' '+S.unit,fs,{f:'m',w:500,a:'middle',id:'w_'+idx});
+    const dx=x+w+off;s+='<path d="M'+f(dx)+' '+f(y)+'v'+f(hh)+'M'+f(dx-3.5)+' '+f(y)+'h7M'+f(dx-3.5)+' '+f(y+hh)+'h7" stroke="#111" stroke-width=".6" fill="none"/>';
+    s+=tx(0,0,toU(d.h)+' '+S.unit,fs,{f:'m',w:500,a:'middle',id:'h_'+idx,t:'translate('+f(dx+fs+3.5)+' '+f(cy)+') rotate(-90)'})}
+  return s+'</g>'}
+function sheetSVG(page,forPdf){
+  const A=active(),plan=sheetPlan(),pages=plan.length;page=Math.min(Math.max(0,page|0),pages-1);
+  const PG=plan[page],J=S.job,f=n=>n.toFixed(1),sp=CEP&&DOC.checks&&DOC.checks.spots||[];
+  const X0=14,Y0=14,X1=828,Y1=581,NAV=46,LX=30,MID=PG.t==='detail'?330:432,RX=MID-16,ovPages=plan.filter(p=>p.t==='overview').length;
   let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 842 595" width="842" height="595" font-family="'+SANS+'">';
   s+='<defs><clipPath id="card"><rect x="'+X0+'" y="'+Y0+'" width="'+(X1-X0)+'" height="'+(Y1-Y0)+'" rx="10"/></clipPath>'
-    +(withFonts?'<style>'+fontCss()+'</style>':'')+'<pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".55" fill="#cfcfcc"/></pattern></defs>';
+    +(forPdf?'<style>'+fontCss()+'</style>':'')+'<pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r=".55" fill="#cfcfcc"/></pattern></defs>';
   s+='<rect width="842" height="595" fill="#e9e9e6"/><g clip-path="url(#card)">';
   s+='<rect x="'+X0+'" y="'+Y0+'" width="'+(X1-X0)+'" height="'+(Y1-Y0)+'" fill="#f5f5f3"/>';
   s+='<rect x="'+MID+'" y="'+NAV+'" width="'+(X1-MID)+'" height="'+(Y1-NAV)+'" fill="#fafaf9"/><rect x="'+MID+'" y="'+NAV+'" width="'+(X1-MID)+'" height="'+(Y1-NAV)+'" fill="url(#dots)"/>';
@@ -346,51 +376,92 @@ function sheetSVG(page,withFonts){
   s+=tx(310,33,'Print order',8,{c:'#8a8a86'})+(J.shop?tx(372,33,one('ถึง '+J.shop,8,180),8,{c:'#8a8a86'}):'');
   const dt='สั่ง '+(fdate(J.ordered)||'—');s+='<circle cx="'+f(805-meas(dt,8,500))+'" cy="30.2" r="2.6" fill="#111"/>'+tx(812,33,dt,8,{w:500,a:'end'})+'</g>';
   s+='<line x1="'+X0+'" y1="'+NAV+'" x2="'+X1+'" y2="'+NAV+'" stroke="#dededb" stroke-width=".8"/><line x1="'+MID+'" y1="'+NAV+'" x2="'+MID+'" y2="'+Y1+'" stroke="#dededb" stroke-width=".8"/>';
-  // intro
-  s+='<g id="intro">'+tx(LX,68,'Print order',7.5,{c:'#8a8a86'})+tx(LX,106,'ใบสั่งพิมพ์',36,{w:500});
-  wrap((J.name||'ชื่องาน')+(J.client?' สำหรับ '+J.client:''),12,330,2).forEach((l,i)=>s+=tx(LX,128+i*15.5,l,12,{id:'job_'+i}));
-  s+='</g><g id="meta">';
-  const meta=[['ร้านพิมพ์',J.shop],['ผู้สั่ง',J.orderer],['ติดต่อ',J.phone],['วันที่สั่ง',fdate(J.ordered)],['วันที่ต้องการ',fdate(J.due),1],['จำนวนแบบ',A.length+' แบบ'+(pages>1?' · หน้า '+(page+1)+'/'+pages:'')]];
-  meta.forEach((m,i)=>{const x=LX+(i%3)*130,y=176+Math.floor(i/3)*34;
-    s+=tx(x,y,m[0],7,{c:'#8a8a86'})+'<circle cx="'+(x+3.2)+'" cy="'+(y+10.6)+'" r="3.2" fill="'+(m[2]?AC:'#9b9b97')+'"/>'+tx(x+11,y+13.6,one(m[1],9,112,500),9,{w:500,id:'meta_'+i})});
-  s+=tx(LX,246,'หมายเหตุถึงร้าน',7,{c:'#8a8a86'});wrap([J.note,sp.length?'สี spot: '+sp.join(', '):''].filter(Boolean).join(' · ')||'—',9,380,2).forEach((l,i)=>s+=tx(LX,259+i*12,l,9,{id:'note_'+i}));
-  s+='</g>';
-  // orange block: per-design specs
-  const nr=Math.max(1,items.length),RHt=nr>=4?14.5:nr===3?18:22,FS=nr>=4?8.5:nr===3?9.5:10.5,GH=3*RHt+14,BT=Math.max(284,Y1-(50+nr*GH+8));s+='<g id="specs"><rect x="'+X0+'" y="'+BT+'" width="'+(MID-X0)+'" height="'+(Y1-BT)+'" fill="'+AC+'"/>';
-  s+=tx(LX,BT+34,'รายการสั่งพิมพ์',23,{c:'#fff'})+tx(RX,BT+34,p2(A.length),23,{c:'#fff',a:'end',f:'m'});
-  const G0=BT+50,CB=112,VW=190;
-  for(let r=0;r<PER;r++){const d=items[r];if(!d)break;const idx=page*PER+r+1,gy=G0+GH*r,b=bleedOf(d);
-    s+='<g id="row_'+idx+'"><line x1="'+LX+'" y1="'+gy+'" x2="'+RX+'" y2="'+gy+'" stroke="#fff" stroke-opacity=".7" stroke-width=".7"/>';
-    s+=tx(LX,gy+RHt*.5+FS*.36,'แบบที่ '+idx,FS-1,{c:'#fff',w:500})+tx(LX,gy+RHt*1.5+2.5,one(d.name,7,74),7,{c:'#fff',op:.75});
-    const rows=[[d.detail,sizeText(d),1],[d.material,d.qty],[[d.fin.join(', '),d.note].filter(Boolean).join(' · '),(d.sides===2?'สองด้าน':'ด้านเดียว')+' · '+(b?'bleed '+num(b)+' mm':'ไม่มี bleed')]];
-    rows.forEach((w,k)=>{const y=gy+k*RHt+RHt*.5+FS*.36;
-      if(k)s+='<line x1="'+CB+'" y1="'+f(gy+k*RHt)+'" x2="'+RX+'" y2="'+f(gy+k*RHt)+'" stroke="#fff" stroke-opacity=".35" stroke-width=".5"/>';
-      s+=tx(CB,y,one(w[0],FS,VW,k?400:500),FS,{c:'#fff',w:k?400:500})+tx(RX,y,one(w[1],FS-1,110),FS-1,{c:'#fff',a:'end',u:w[2],f:w[2]?'m':null})});
-    s+='</g>'}
-  s+='</g>';
-  // drawing panel
+  const total=A.length+' แบบ'+(pages>1?' · '+pages+' หน้า':'');
+  const noteTxt=[J.note,sp.length?'สี spot: '+sp.join(', '):''].filter(Boolean).join(' · ');
+  const dot=(x,y,on)=>'<circle cx="'+(x+3.2)+'" cy="'+(y+10.6)+'" r="3.2" fill="'+(on?AC:'#9b9b97')+'"/>';
+
+  if(PG.t==='detail'){
+    const i=PG.i,d=A[i],idx=i+1,b=bleedOf(d);
+    // left: job header (compact) + this design's spec block
+    s+='<g id="intro">'+tx(LX,68,'Print order · แบบที่ '+p2(idx)+' / '+p2(A.length),7.5,{c:'#8a8a86'})+tx(LX,96,'ใบสั่งพิมพ์',26,{w:500});
+    s+=tx(LX,114,one((J.name||'ชื่องาน')+(J.client?' · '+J.client:''),10.5,RX-LX),10.5,{id:'job_0'})+'</g><g id="meta">';
+    const meta=[['ร้านพิมพ์',J.shop],['ผู้สั่ง',J.orderer],['ติดต่อ',J.phone],['วันที่สั่ง',fdate(J.ordered)],['วันที่ต้องการ',fdate(J.due),1],['ทั้งหมด',total]];
+    meta.forEach((m,k)=>{const x=LX+(k%2)*142,y=136+Math.floor(k/2)*29;s+=tx(x,y,m[0],7,{c:'#8a8a86'})+dot(x,y,m[2])+tx(x+11,y+13.6,one(m[1],9,124,500),9,{w:500,id:'meta_'+k})});
+    let BT=226;
+    if(PG.solo&&noteTxt){s+=tx(LX,BT+4,'หมายเหตุถึงร้าน',7,{c:'#8a8a86'});wrap(noteTxt,9,RX-LX,2).forEach((l,k)=>s+=tx(LX,BT+17+k*12,l,9,{id:'note_'+k}));BT+=40}
+    s+='</g><g id="specs"><rect x="'+X0+'" y="'+BT+'" width="'+(MID-X0)+'" height="'+(Y1-BT)+'" fill="'+AC+'"/>';
+    s+=tx(LX,BT+24,'แบบที่',8,{c:'#fff',op:.6});
+    const big=p2(idx);s+=tx(LX,BT+64,big,42,{c:'#fff',f:'m',w:500})+tx(f(LX+meas(big,42,500,1)+10),BT+64,'/ '+p2(A.length),14,{c:'#fff',op:.5,f:'m'});
+    const nl=wrap(d.name||'—',13,RX-LX,2,500);nl.forEach((l,k)=>s+=tx(LX,BT+88+k*16,l,13,{c:'#fff',w:500}));
+    const rows=[['รายละเอียด',d.detail],['วัสดุ',d.material],['ขนาดงาน',sizeText(d),1],['Bleed',b?num(b)+' mm ทุกด้าน':'ไม่มี bleed'],
+      b?['ขนาดรวม bleed',toU(d.w+2*b)+' × '+toU(d.h+2*b)+' '+S.unit,1]:null,['จำนวน',d.qty],['พิมพ์',d.sides===2?'สองด้าน':'ด้านเดียว'],
+      ['งานหลังพิมพ์',d.fin.join(', ')],['หมายเหตุ',d.note]].filter(Boolean);
+    let ry=BT+88+nl.length*16+8;const VX=LX+84,VW=RX-VX;
+    for(const r of rows){const ls=r[2]?[r[1]]:wrap(r[1]||'—',9.5,VW,2),hgt=11+ls.length*12;if(ry+hgt>Y1-6)break;
+      s+='<line x1="'+LX+'" y1="'+ry+'" x2="'+RX+'" y2="'+ry+'" stroke="#fff" stroke-opacity=".25" stroke-width=".5"/>';
+      s+=tx(LX,ry+14.5,r[0],7.5,{c:'#fff',op:.6});
+      ls.forEach((l,k)=>s+=tx(VX,ry+15+k*12,l||'—',9.5,{c:'#fff',w:r[2]?500:400,f:r[2]?'m':null}));ry+=hgt}
+    s+='</g>';
+    // right: the design, large
+    const bx=MID+30,by=104,bw=X1-30-bx-30,bh=Y1-44-by,k=Math.min(bw/d.w,bh/d.h),w=d.w*k,hh=d.h*k;
+    s+=artSVG(d,idx,bx+(bw-w)/2,by+(bh-hh)/2,w,hh,{big:true,pdf:forPdf});
+  }else{
+    // left: intro + meta + note (overview and combined pages)
+    const items=PG.items;
+    s+='<g id="intro">'+tx(LX,68,'Print order',7.5,{c:'#8a8a86'})+tx(LX,106,'ใบสั่งพิมพ์',36,{w:500});
+    wrap((J.name||'ชื่องาน')+(J.client?' สำหรับ '+J.client:''),12,330,2).forEach((l,k)=>s+=tx(LX,128+k*15.5,l,12,{id:'job_'+k}));
+    s+='</g><g id="meta">';
+    const meta=[['ร้านพิมพ์',J.shop],['ผู้สั่ง',J.orderer],['ติดต่อ',J.phone],['วันที่สั่ง',fdate(J.ordered)],['วันที่ต้องการ',fdate(J.due),1],['ทั้งหมด',total]];
+    meta.forEach((m,k)=>{const x=LX+(k%3)*130,y=176+Math.floor(k/3)*34;s+=tx(x,y,m[0],7,{c:'#8a8a86'})+dot(x,y,m[2])+tx(x+11,y+13.6,one(m[1],9,112,500),9,{w:500,id:'meta_'+k})});
+    s+=tx(LX,246,'หมายเหตุถึงร้าน',7,{c:'#8a8a86'});wrap(noteTxt||'—',9,380,2).forEach((l,k)=>s+=tx(LX,259+k*12,l,9,{id:'note_'+k}));
+    s+='</g>';
+    if(PG.t==='overview'){
+      // dark block: one 2-line row per design, with the page it is on
+      const RH=28,BT=Math.max(284,Y1-(50+Math.max(1,items.length)*RH+10));
+      s+='<g id="specs"><rect x="'+X0+'" y="'+BT+'" width="'+(MID-X0)+'" height="'+(Y1-BT)+'" fill="'+AC+'"/>';
+      s+=tx(LX,BT+34,'รายการสั่งพิมพ์',23,{c:'#fff'})+tx(RX,BT+34,p2(A.length),23,{c:'#fff',a:'end',f:'m'});
+      items.forEach((d,r)=>{const i=PG.from+r,idx=i+1,gy=BT+50+RH*r,sz=toU(d.w)+' × '+toU(d.h)+' '+S.unit,szw=meas(sz,8.5,500,1)+sz.length*.2;
+        s+='<g id="row_'+idx+'"><line x1="'+LX+'" y1="'+gy+'" x2="'+RX+'" y2="'+gy+'" stroke="#fff" stroke-opacity="'+(r?.35:.7)+'" stroke-width="'+(r?.5:.7)+'"/>';
+        s+=tx(LX,gy+12,p2(idx),8,{c:'#fff',op:.6,f:'m',w:500})+tx(LX+22,gy+12,one(d.name,9.5,RX-LX-34-szw,500),9.5,{c:'#fff',w:500})+tx(RX,gy+12,sz,8.5,{c:'#fff',a:'end',u:1,f:'m',w:500});
+        s+=tx(LX+22,gy+23.5,one([d.material,d.qty,d.sides===2?'สองด้าน':'ด้านเดียว'].filter(Boolean).join(' · '),7.5,RX-LX-90),7.5,{c:'#fff',op:.75})+tx(RX,gy+23.5,'หน้า '+p2(ovPages+i+1)+' →',7,{c:'#fff',op:.6,a:'end',f:'m'});
+        s+='</g>'});
+      s+='</g>';
+      // right: contact sheet, each design fitted to its own cell
+      const n=items.length,AX=MID+16,AY=84,AW=X1-16-AX,AH=Y1-40-AY;let G=null;
+      for(let c=1;c<=4;c++){const r=Math.ceil(n/c);if(r>4)continue;const cw=AW/c,ch=AH/r,sc=Math.min(...items.map(d=>Math.min((cw-24)/d.w,(ch-50)/d.h)*Math.max(d.w,d.h)));if(!G||sc>G.sc)G={c,cw,ch,sc}}
+      items.forEach((d,r)=>{const i=PG.from+r,idx=i+1,cx0=AX+G.cw*(r%G.c),cy0=AY+G.ch*Math.floor(r/G.c),mw=G.cw-24,mh=G.ch-50,k=Math.min(mw/d.w,mh/d.h),w=d.w*k,hh=d.h*k,x=cx0+12+(mw-w)/2,y=cy0+8+(mh-hh)/2,cx=cx0+G.cw/2;
+        s+=artSVG(d,idx,x,y,w,hh,{dims:false,pdf:forPdf});
+        s+=tx(f(cx),f(y+hh+15),one(p2(idx)+'  '+d.name,8.5,G.cw-16,500),8.5,{w:500,a:'middle'});
+        s+=tx(f(cx),f(y+hh+26),toU(d.w)+' × '+toU(d.h)+' '+S.unit+'  ·  หน้า '+p2(ovPages+i+1),6.5,{f:'m',c:'#8a8a86',a:'middle'})});
+    }else{
+      // combined: up to 4 designs, specs in the dark block, drawings with dimensions
+      const nr=Math.max(1,items.length),RHt=nr>=4?14.5:nr===3?18:22,FS=nr>=4?8.5:nr===3?9.5:10.5,GH=3*RHt+14,BT=Math.max(284,Y1-(50+nr*GH+8));
+      s+='<g id="specs"><rect x="'+X0+'" y="'+BT+'" width="'+(MID-X0)+'" height="'+(Y1-BT)+'" fill="'+AC+'"/>';
+      s+=tx(LX,BT+34,'รายการสั่งพิมพ์',23,{c:'#fff'})+tx(RX,BT+34,p2(A.length),23,{c:'#fff',a:'end',f:'m'});
+      const G0=BT+50,CB=112,VW=190;
+      items.forEach((d,r)=>{const idx=PG.from+r+1,gy=G0+GH*r,b=bleedOf(d);
+        s+='<g id="row_'+idx+'"><line x1="'+LX+'" y1="'+gy+'" x2="'+RX+'" y2="'+gy+'" stroke="#fff" stroke-opacity=".7" stroke-width=".7"/>';
+        s+=tx(LX,gy+RHt*.5+FS*.36,'แบบที่ '+idx,FS-1,{c:'#fff',w:500})+tx(LX,gy+RHt*1.5+2.5,one(d.name,7,74),7,{c:'#fff',op:.75});
+        const rows=[[d.detail,sizeText(d),1],[d.material,d.qty],[[d.fin.join(', '),d.note].filter(Boolean).join(' · '),(d.sides===2?'สองด้าน':'ด้านเดียว')+' · '+(b?'bleed '+num(b)+' mm':'ไม่มี bleed')]];
+        rows.forEach((w,k)=>{const y=gy+k*RHt+RHt*.5+FS*.36;
+          if(k)s+='<line x1="'+CB+'" y1="'+f(gy+k*RHt)+'" x2="'+RX+'" y2="'+f(gy+k*RHt)+'" stroke="#fff" stroke-opacity=".35" stroke-width=".5"/>';
+          s+=tx(CB,y,one(w[0],FS,VW,k?400:500),FS,{c:'#fff',w:k?400:500})+tx(RX,y,one(w[1],FS-1,110),FS-1,{c:'#fff',a:'end',u:w[2],f:w[2]?'m':null})});
+        s+='</g>'});
+      s+='</g>';
+      const n=items.length,AX=MID+18,AY=82,AW=X1-MID-36,AH=Y1-AY-34;
+      const fit=(c,r)=>Math.min(...items.map(d=>Math.min((AW/c-84)/d.w,(AH/r-74)/d.h)));
+      let cols=n>1?2:1,rws=n>2?2:1;if(n===2&&fit(1,2)>fit(2,1)){cols=1;rws=2}
+      const cw=AW/cols,ch=AH/rws;
+      items.forEach((d,r)=>{const idx=PG.from+r+1,cx=AX+cw*(r%cols)+cw/2-8,top=AY+ch*Math.floor(r/cols)+30,maxW=cw-84,maxH=ch-30-44,k=Math.min(maxW/d.w,maxH/d.h),w=d.w*k,hh=d.h*k,x=cx-w/2,y=top+(maxH-hh)/2;
+        s+=artSVG(d,idx,x,y,w,hh,{pdf:forPdf});
+        s+=tx(f(cx),f(y+hh+19),p2(idx),7,{f:'m',w:500,c:AC,a:'middle'})+tx(f(cx),f(y+hh+31),one(d.name,9,cw-30,500),9,{w:500,a:'middle'})});
+      if(!n)s+=tx((MID+X1)/2,(NAV+Y1)/2,'ยังไม่ได้เลือกแบบ',10,{a:'middle',c:'#9b9b97'});
+    }
+  }
+  // chips + footer (every page)
   const bl=[...new Set(A.map(bleedOf))];
   const chips=[colorOut(),sp.length&&'SPOT ×'+sp.length,bl.length===1?(bl[0]?'BLEED '+num(bl[0])+' MM':'NO BLEED'):'BLEED BY SIZE',S.bleed.marks&&'CROP MARKS',S.opt.font==='outline'?'OUTLINED':'FONTS EMBEDDED',S.opt.img==='embed'?'IMAGES EMBEDDED':'LINKS ATTACHED'].filter(Boolean);
-  let cx0=MID+18;s+='<g id="chips">';chips.forEach(c=>{const w=meas(c,6.5,500,1)+c.length*.2+12;s+='<rect x="'+f(cx0)+'" y="58" width="'+f(w)+'" height="13" rx="3" fill="#e9e9e6"/>'+tx(f(cx0+6),67.2,c,6.5,{f:'m',w:500});cx0+=w+5});s+='</g>';
-  const n=items.length,AX=MID+18,AY=82,AW=X1-MID-36,AH=Y1-AY-34;
-  const fit=(c,r)=>Math.min(...items.map(d=>Math.min((AW/c-84)/d.w,(AH/r-74)/d.h)));
-  let cols=n>1?2:1,rws=n>2?2:1;if(n===2&&fit(1,2)>fit(2,1)){cols=1;rws=2}
-  const cw=AW/cols,ch=AH/rws,kk=n?fit(cols,rws):1;
-  items.forEach((d,i)=>{const idx=page*PER+i+1,cx=AX+cw*(i%cols)+cw/2-8,top=AY+ch*Math.floor(i/cols)+30,maxW=cw-84,maxH=ch-30-44,k=Math.min(maxW/d.w,maxH/d.h),w=d.w*k,hh=d.h*k,x=cx-w/2,y=top+(maxH-hh)/2,cy=y+hh/2,b=bleedOf(d);
-    s+='<g id="design_'+idx+'">';
-    if(b)s+='<rect x="'+f(x-3.5)+'" y="'+f(y-3.5)+'" width="'+f(w+7)+'" height="'+f(hh+7)+'" fill="none" stroke="#8a8a86" stroke-width=".6" stroke-dasharray="2.5 2"/>';
-    const th=CEP&&d.ab!=null&&THUMB[d.ab];
-    s+='<rect id="art_'+idx+'" x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(hh)+'" fill="#fff" stroke="#111" stroke-width=".8"/>';
-    if(th)s+='<image href="'+th+'" x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(hh)+'" preserveAspectRatio="none"/><rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(hh)+'" fill="none" stroke="#111" stroke-width=".8"/>';
-    else 
-    s+='<path d="M'+f(cx-5)+' '+f(cy)+'h10M'+f(cx)+' '+f(cy-5)+'v10" stroke="#b9b9b5" stroke-width=".6" fill="none"/>'+(hh>46&&w>60?tx(f(cx),f(cy+16),'ARTBOARD '+p2(idx),6,{f:'m',c:'#a5a5a1',a:'middle'}):'');
-    const dy=y-12;s+='<path d="M'+f(x)+' '+f(dy)+'h'+f(w)+'M'+f(x)+' '+f(dy-3.5)+'v7M'+f(x+w)+' '+f(dy-3.5)+'v7" stroke="#111" stroke-width=".6" fill="none"/>';
-    s+=tx(f(cx),f(dy-5),toU(d.w)+' '+S.unit,7.5,{f:'m',w:500,a:'middle',id:'w_'+idx});
-    const dx=x+w+12;s+='<path d="M'+f(dx)+' '+f(y)+'v'+f(hh)+'M'+f(dx-3.5)+' '+f(y)+'h7M'+f(dx-3.5)+' '+f(y+hh)+'h7" stroke="#111" stroke-width=".6" fill="none"/>';
-    s+=tx(0,0,toU(d.h)+' '+S.unit,7.5,{f:'m',w:500,a:'middle',id:'h_'+idx,t:'translate('+f(dx+11)+' '+f(cy)+') rotate(-90)'});
-    s+=tx(f(cx),f(y+hh+19),p2(idx),7,{f:'m',w:500,c:AC,a:'middle'})+tx(f(cx),f(y+hh+31),one(d.name,9,cw-30,500),9,{w:500,a:'middle'});
-    s+='</g>'});
-  if(!n)s+=tx((MID+X1)/2,(NAV+Y1)/2,'ยังไม่ได้เลือกแบบ',10,{a:'middle',c:'#9b9b97'});
+  let cx0=MID+18;s+='<g id="chips">';chips.forEach(c=>{const w=meas(c,6.5,500,1)+c.length*.2+12;if(cx0+w>X1-12)return;s+='<rect x="'+f(cx0)+'" y="58" width="'+f(w)+'" height="13" rx="3" fill="#e9e9e6"/>'+tx(f(cx0+6),67.2,c,6.5,{f:'m',w:500});cx0+=w+5});s+='</g>';
   const fm=FORMATS.filter(x=>S.fmt[x.k]&&x.k!=='zip').map(x=>x.k==='pdf'?S.opt.pdfStd.toUpperCase():x.n).join('  ·  ')||'—';
   s+='<g id="files">'+tx((MID+X1)/2,566,'FILES   '+fm,6.5,{f:'m',w:500,a:'middle'})+tx(X1-16,566,p2(page+1)+' / '+p2(pages),6.5,{f:'m',c:'#8a8a86',a:'end'})+'</g>';
   s+='</g></svg>';return s}
@@ -425,19 +496,23 @@ function explorer(nodes){
   walk(nodes||buildTree(),0,'');return box}
 function previewBlock(){
   return h('div',null,
-    h('div',{class:'pvh'},h('span',{class:'chip'},'ใบสั่งพิมพ์'),h('span',{class:'seg js-pages'}),h('span',{class:'sp'}),
+    h('div',{class:'pvh'},h('span',{class:'chip'},'ใบสั่งพิมพ์'),seg([['split','แยกหน้าละแบบ'],['combined','รวม 4 แบบ/หน้า']],()=>S.sheetMode,v=>{S.sheetMode=v;S.page=0}),h('span',{class:'sp'}),
       h('button',{class:'lnk',type:'button',onclick:()=>openViewer()},'ขยาย ⤢'),
       h('button',{class:'lnk',type:'button',onclick:()=>dlSVG()},'SVG ↓')),
     h('div',{class:'sheet js-sheet',role:'button',tabindex:'0','aria-label':'ขยายใบสั่งพิมพ์',onclick:()=>openViewer(),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openViewer()}}}),
+    h('div',{class:'pgnav js-pages'}),
     h('div',{class:'pvh',style:'margin-top:14px'},h('span',{class:'chip'},'Folder ที่จะได้')),
     h('div',{class:'js-tree'}))}
 function refresh(){
-  const A=active(),pages=Math.max(1,Math.ceil(A.length/PER));if(S.page>=pages)S.page=pages-1;
+  const A=active(),pages=pageCount();if(S.page>=pages)S.page=pages-1;
   const svg=sheetSVG(S.page);
   document.querySelectorAll('.js-sheet').forEach(e=>{e.innerHTML=svg});
   document.querySelectorAll('.js-tree').forEach(e=>{e.textContent='';e.append(explorer())});
-  document.querySelectorAll('.js-pages').forEach(pg=>{pg.textContent='';pg.style.display=pages>1?'':'none';
-    for(let i=0;i<pages;i++)pg.append(h('button',{type:'button',class:i===S.page?'on':'',onclick:()=>{S.page=i;refresh()}},p2(i+1)))});
+  document.querySelectorAll('.js-pages').forEach(pg=>{pg.textContent='';pg.style.display=pages>1?'':'none';if(pages<2)return;
+    const go=d=>{S.page=Math.min(pages-1,Math.max(0,S.page+d));refresh()};
+    pg.append(h('button',{type:'button',class:'btn ghost',disabled:S.page===0,'aria-label':'หน้าก่อน',onclick:()=>go(-1)},'‹'),
+      h('span',{class:'pgl'},h('b',{class:'mono'},p2(S.page+1)+' / '+p2(pages)),' ',pageLabel(S.page)),
+      h('button',{type:'button',class:'btn ghost',disabled:S.page===pages-1,'aria-label':'หน้าถัดไป',onclick:()=>go(1)},'›'))});
   S.designs.forEach((d,i)=>{const e=document.getElementById('sz'+i);if(e)e.textContent=sizeText(d)+(d.on?' · BLEED '+num(bleedOf(d))+' MM':' · ไม่ส่ง');
     const b=document.getElementById('bl'+i);if(b)b.placeholder='ตามค่ารวม ('+num(S.bleed.mode==='auto'?autoBleed(d):S.bleed.custom)+')'});
   document.getElementById('folder').textContent=folderName();
@@ -582,11 +657,11 @@ function vZoom(z,ax,ay){ // keep the point under (ax, ay) — panel coords insid
   vb.scrollLeft+=p1.left+ux*z-(r.left+ax);vb.scrollTop+=p1.top+uy*z-(r.top+ay)}
 function vFit(){VZ.fit=true;vSize(vFitZ());vb.scrollLeft=0;vb.scrollTop=0}
 function vRender(){
-  const pages=Math.max(1,Math.ceil(active().length/PER));if(S.page>=pages)S.page=pages-1;
+  const pages=pageCount();if(S.page>=pages)S.page=pages-1;
   vpaper.innerHTML=sheetSVG(S.page);const sv=vpaper.querySelector('svg');if(sv){sv.setAttribute('width','100%');sv.setAttribute('height','100%')}
-  document.getElementById('vpg').textContent=p2(S.page+1)+' / '+p2(pages);
+  document.getElementById('vpg').textContent=p2(S.page+1)+' / '+p2(pages);document.getElementById('vlabel').textContent=pageLabel(S.page);
   document.getElementById('vpages').style.display=pages>1?'':'none'}
-function vPage(d){const pages=Math.max(1,Math.ceil(active().length/PER)),n=Math.min(pages-1,Math.max(0,S.page+d));if(n!==S.page){S.page=n;vRender()}}
+function vPage(d){const pages=pageCount(),n=Math.min(pages-1,Math.max(0,S.page+d));if(n!==S.page){S.page=n;vRender()}}
 function openViewer(){vRender();vw.classList.add('open');vFit();document.getElementById('vclose').focus()}
 function closeViewer(){vw.classList.remove('open');refresh()}
 document.getElementById('vclose').onclick=closeViewer;
@@ -618,7 +693,7 @@ function openText(prompt){
   if(!CEP)return new Promise(res=>{const i=h('input',{type:'file',accept:'.json,application/json',style:'display:none',onchange:()=>{const f=i.files[0];i.remove();if(!f)return res(null);const fr=new FileReader();fr.onload=()=>res({name:f.name,text:String(fr.result)});fr.onerror=()=>res(null);fr.readAsText(f)}});document.body.append(i);i.click()});
   return host('pickOpen',{dir:load('shareDir',''),prompt,ext:'json',filter:'LAB.PRINT settings:*.json'}).then(r=>{if(!r.path)return null;save('shareDir',npath.dirname(r.path));
     return {name:npath.basename(r.path),text:String(nfs.readFileSync(r.path,'utf8'))}})}
-function dlSVG(){const name='LAB_print-order'+(Math.ceil(active().length/PER)>1?'_p'+p2(S.page+1):'')+'.svg';
+function dlSVG(){const name='LAB_print-order'+(pageCount()>1?'_p'+p2(S.page+1):'')+'.svg';
   saveText(name,sheetSVG(S.page),'บันทึกใบสั่งพิมพ์เป็น SVG','SVG:*.svg').then(p=>{if(p&&CEP)panelMsg('บันทึกแล้ว',p)}).catch(e=>panelMsg('บันทึกไม่ได้',e.message))}
 
 /* ---------- share settings: one .json with every preset + export defaults ---------- */
@@ -694,11 +769,13 @@ function host(name,arg){return evalHost('LABPRINT.run('+lit(name)+','+(arg==null
 function writeBytes(file,u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));nfs.writeFileSync(file,btoa(s),'base64')}
 const KEEP=['on','name','detail','material','qty','sides','fin','note','bleed','custom','w','h'];
 function persistDoc(){if(!CEP||!DOC.key)return;const m={};S.designs.forEach(d=>{const o={};KEEP.forEach(k=>o[k]=d[k]);m[d.name0]=o});save('doc:'+DOC.key,m)}
-async function syncDoc(thumbs){
-  let r;try{r=await host('getDoc',thumbs?{thumbDir:npath.join(nos.tmpdir(),'labprint_thumbs'),thumbPx:900}:null)}catch(e){r={error:e.message}}
+async function syncDoc(thumbs,px){
+  let r;try{r=await host('getDoc',thumbs?{thumbDir:npath.join(nos.tmpdir(),'labprint_thumbs'),thumbPx:px||900}:null)}catch(e){r={error:e.message}}
   if(r.error||r.none){DOC={none:true,err:r.error||''};THUMB={};S.designs=[];render();return}
   const key=r.path||r.name,store=load('doc:'+key,{}),other=DOC.key!==key;r.key=key;DOC=r;
-  if(r.thumbs){THUMB={};r.thumbs.forEach((p,i)=>{try{if(p)THUMB[i]='data:image/png;base64,'+nfs.readFileSync(p).toString('base64')}catch(e){}})}else if(other)THUMB={};
+  const dropThumbs=()=>{Object.keys(THUMBURL).forEach(k=>{try{URL.revokeObjectURL(THUMBURL[k])}catch(e){}});THUMB={};THUMBURL={}};
+  if(r.thumbs){dropThumbs();r.thumbs.forEach((p,i)=>{try{if(!p)return;const b64=String(nfs.readFileSync(p).toString('base64'));THUMB[i]='data:image/png;base64,'+b64;
+    const bin=atob(b64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);THUMBURL[i]=URL.createObjectURL(new Blob([u],{type:'image/png'}))}catch(e){}})}else if(other)dropThumbs();
   S.designs=r.artboards.map(ab=>{const d=Object.assign(newDesign(ab.name,ab.w,ab.h),store[ab.name]||{},{ab:ab.idx,name0:ab.name,over:ab.over,dw:ab.w,dh:ab.h});if(!d.custom){d.w=ab.w;d.h=ab.h}return d});
   render()}
 let syncT=0;const syncSoon=()=>{clearTimeout(syncT);syncT=setTimeout(()=>{if(!busy)syncDoc(false)},350)};
@@ -809,7 +886,7 @@ async function doExport(){
   if(!active().length)return panelMsg('ยังไม่ได้เลือกแบบ','เปิดสวิตช์อย่างน้อย 1 แบบในแท็บ "แบบ"');
   busy=true;
   try{
-    await progress('เตรียมไฟล์…');await syncDoc(true);
+    await progress('เตรียมไฟล์…');await syncDoc(true,1800);
     const A=active();if(DOC.none||!A.length)return panelMsg('Export ไม่ได้',DOC.err||'ไม่พบแบบที่จะส่ง');
     const payload={folder:folderName(),start:load('lastOut','')||DOC.dir,designs:A.map((d,i)=>({idx:d.ab,base:baseOf(d,i),prev:prevOf(d,i),bleed:bleedOf(d)})),
       fmt:S.fmt,opt:{pdfStd:S.opt.pdfStd,aiVer:S.opt.aiVer,ppi:S.opt.jpgPpi,font:S.opt.font,img:S.opt.img},cmyk:!!S.cmyk,marks:!!S.bleed.marks};
@@ -819,7 +896,7 @@ async function doExport(){
     if(r.error)return panelMsg('Export ไม่ได้',r.error);
     save('lastOut',r.parent);const warn=r.warnings||[];
     await progress('สร้างใบสั่งพิมพ์…');
-    try{const pages=[],n=Math.max(1,Math.ceil(A.length/PER));for(let p=0;p<n;p++)pages.push(await rasterSheet(p));writeBytes(npath.join(r.out,orderName()),makePDF(pages))}catch(e){warn.push('สร้างใบสั่งพิมพ์ไม่ได้: '+e.message)}
+    try{const pages=[],n=pageCount();for(let p=0;p<n;p++)pages.push(await rasterSheet(p));writeBytes(npath.join(r.out,orderName()),makePDF(pages))}catch(e){warn.push('สร้างใบสั่งพิมพ์ไม่ได้: '+e.message)}
     if(S.opt.font==='embed'&&r.fonts&&r.fonts.length){await progress('แนบไฟล์ฟอนต์…');
       try{const f=copyFonts(r.fonts,npath.join(r.out,'Fonts'));if(f.miss.length)warn.push('แนบฟอนต์ไม่ได้ '+f.miss.length+' ตัว: '+f.miss.join(', '))}catch(e){warn.push('แนบฟอนต์ไม่ได้: '+e.message)}}
     if(S.fmt.zip){await progress('บีบเป็น zip…');try{zipFolder(r.out,r.out+'.zip')}catch(e){warn.push('zip ไม่ได้: '+e.message)}}
