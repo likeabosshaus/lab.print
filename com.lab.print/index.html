@@ -123,9 +123,31 @@ button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:
 .ck .st{font-family:var(--mono);font-size:9px;color:var(--mute);white-space:nowrap;margin-top:3px}
 /* preview */
 .pvh{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
-.sheet{background:#fff;box-shadow:0 0 0 1px var(--line);border-radius:4px;overflow:auto}
+.sheet{position:relative;background:#fff;box-shadow:0 0 0 1px var(--line);border-radius:4px;overflow:hidden;cursor:zoom-in}
 .sheet svg{display:block;width:100%;height:auto}
-.sheet.zoom svg{width:842px;max-width:none}
+.sheet::after{content:"⤢  ขยาย";position:absolute;right:8px;bottom:8px;height:20px;line-height:20px;padding:0 8px;border-radius:4px;background:rgba(17,17,17,.82);color:#fff;font-size:10.5px;opacity:0;transition:opacity .12s;pointer-events:none}
+.sheet:hover::after,.sheet:focus-visible::after{opacity:1}
+/* full-size viewer */
+.vw{position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;display:none;flex-direction:column;background:#262626;color:#fff}
+.vw.open{display:flex}
+.vh,.vf{flex:none;display:flex;align-items:center;gap:6px;padding:0 8px 0 12px}
+.vh{height:38px;border-bottom:1px solid #383838}
+.vh b{flex:1;min-width:0;font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vf{height:42px;border-top:1px solid #383838;padding:0 8px}
+.vbtn{height:26px;min-width:26px;padding:0 8px;border-radius:5px;background:#383838;color:#fff;font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+.vbtn:hover{background:#4a4a4a}
+.vbtn.on{background:#fff;color:#111}
+.vpct{font-family:var(--mono);font-size:10.5px;width:40px;text-align:center;flex:none}
+.vpg{font-family:var(--mono);font-size:10.5px;padding:0 4px;white-space:nowrap}
+.vb{flex:1;min-height:0;overflow:auto;cursor:grab;touch-action:none;background-image:radial-gradient(#3c3c3c .7px,transparent .8px);background-size:12px 12px}
+.vb.drag{cursor:grabbing}
+.vb::-webkit-scrollbar-thumb{background:#555;background-clip:content-box}
+.vstage{display:grid;place-items:center;min-width:100%;min-height:100%;width:max-content;height:max-content;padding:20px;box-sizing:border-box}
+.vpaper{background:#fff;box-shadow:0 6px 28px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none}
+.vpaper svg{display:block;pointer-events:none}
+@media(max-width:339px){.vhide{display:none}}
+.share{border:1px solid var(--ink);border-radius:6px;padding:10px 12px;margin-bottom:18px}
+.share h3{font-weight:500;font-size:12px;margin:0 0 2px}
 .tree{font-family:var(--mono);font-size:10.5px;line-height:1.65;white-space:pre;overflow:auto;background:var(--fld);border-radius:5px;padding:10px;margin:0}
 .side .tree{background:#fff;box-shadow:0 0 0 1px var(--line)}
 .fx{background:#fff;box-shadow:0 0 0 1px var(--line);border-radius:5px;overflow:hidden}
@@ -186,10 +208,20 @@ button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:
   </div>
 </div>
 <div class="ov" id="ov"><div class="mh" id="mh"></div><div class="mb" id="mb"></div></div>
+<div class="vw" id="vw" role="dialog" aria-label="ใบสั่งพิมพ์ขนาดเต็ม">
+  <div class="vh"><b>ใบสั่งพิมพ์</b><button class="vbtn vhide" id="vsvg" type="button">SVG ↓</button><button class="vbtn" id="vclose" type="button">ปิด</button></div>
+  <div class="vb" id="vb"><div class="vstage"><div class="vpaper" id="vpaper"></div></div></div>
+  <div class="vf">
+    <span id="vpages" style="display:inline-flex;align-items:center;gap:2px"><button class="vbtn" id="vprev" type="button" aria-label="หน้าก่อน">‹</button><span class="vpg" id="vpg"></span><button class="vbtn" id="vnext" type="button" aria-label="หน้าถัดไป">›</button></span>
+    <span class="sp"></span>
+    <button class="vbtn" id="vout" type="button" aria-label="ซูมออก">−</button><span class="vpct" id="vpct">100%</span><button class="vbtn" id="vin" type="button" aria-label="ซูมเข้า">+</button>
+    <button class="vbtn" id="vfit" type="button">พอดี</button><button class="vbtn vhide" id="v100" type="button">1:1</button>
+  </div>
+</div>
 
 <script>
 'use strict';
-const VERSION='0.1.1',REPO='likeabosshaus/lab.print',BRANCH='main';
+const VERSION='0.1.2',REPO='likeabosshaus/lab.print',BRANCH='main';
 const CEP=!!window.__adobe_cep__;
 const nreq=CEP?(window.require||(window.cep_node&&window.cep_node.require)):null;
 const nfs=nreq?nreq('fs'):null,npath=nreq?nreq('path'):null,nos=nreq?nreq('os'):null;
@@ -370,7 +402,6 @@ function sheetSVG(page,withFonts){
   s+='</g></svg>';return s}
 
 /* ---------- preview + folder tree ---------- */
-let zoom=false;
 const shut=new Set();
 const prevOf=(d,i)=>p2(i+1)+'_'+(S.opt.ascii?'design-'+(i+1):safe(d.name)||'แบบ-'+(i+1));
 const baseOf=(d,i)=>prevOf(d,i)+'_'+toU(d.w)+'x'+toU(d.h)+S.unit;
@@ -401,16 +432,15 @@ function explorer(nodes){
 function previewBlock(){
   return h('div',null,
     h('div',{class:'pvh'},h('span',{class:'chip'},'ใบสั่งพิมพ์'),h('span',{class:'seg js-pages'}),h('span',{class:'sp'}),
-      h('button',{class:'lnk',type:'button',onclick:()=>{zoom=!zoom;refresh()}},zoom?'พอดีจอ':'ขยาย'),
-      h('button',{class:'lnk',type:'button',onclick:dlSVG},'SVG ↓')),
-    h('div',{class:'sheet js-sheet'}),
+      h('button',{class:'lnk',type:'button',onclick:()=>openViewer()},'ขยาย ⤢'),
+      h('button',{class:'lnk',type:'button',onclick:()=>dlSVG()},'SVG ↓')),
+    h('div',{class:'sheet js-sheet',role:'button',tabindex:'0','aria-label':'ขยายใบสั่งพิมพ์',onclick:()=>openViewer(),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openViewer()}}}),
     h('div',{class:'pvh',style:'margin-top:14px'},h('span',{class:'chip'},'Folder ที่จะได้')),
     h('div',{class:'js-tree'}))}
-function dlSVG(){const a=h('a',{href:URL.createObjectURL(new Blob([sheetSVG(S.page)],{type:'image/svg+xml'})),download:'LAB_print-order_template.svg'});document.body.append(a);a.click();a.remove()}
 function refresh(){
   const A=active(),pages=Math.max(1,Math.ceil(A.length/PER));if(S.page>=pages)S.page=pages-1;
   const svg=sheetSVG(S.page);
-  document.querySelectorAll('.js-sheet').forEach(e=>{e.innerHTML=svg;e.classList.toggle('zoom',zoom)});
+  document.querySelectorAll('.js-sheet').forEach(e=>{e.innerHTML=svg});
   document.querySelectorAll('.js-tree').forEach(e=>{e.textContent='';e.append(explorer())});
   document.querySelectorAll('.js-pages').forEach(pg=>{pg.textContent='';pg.style.display=pages>1?'':'none';
     for(let i=0;i<pages;i++)pg.append(h('button',{type:'button',class:i===S.page?'on':'',onclick:()=>{S.page=i;refresh()}},p2(i+1)))});
@@ -489,7 +519,7 @@ check:()=>[...head('05 · Check','ตรวจก่อนส่ง',CEP?'อ่
   ...checkItems().map(c=>h('div',{class:'ck'+(c.w?' w':'')},h('span',{class:'d'}),h('div',{class:'t'},c.t,c.s?h('small',null,c.s):null),c.btn||h('span',{class:'st'},c.st))),
   CEP?h('div',{class:'acts'},h('button',{class:'btn ghost',type:'button',onclick:()=>syncDoc(true)},'↻ รีเฟรชจากไฟล์')):null].filter(Boolean),
 
-sheet:()=>[...head('06 · Order sheet','ใบสั่งพิมพ์','อัปเดตตามข้อมูลที่กรอก · กด "ขยาย" เพื่อดูขนาดจริง'),previewBlock()]
+sheet:()=>[...head('06 · Order sheet','ใบสั่งพิมพ์','อัปเดตตามข้อมูลที่กรอก · แตะที่ใบเพื่อขยายเต็มจอ'),previewBlock()]
 };
 
 function designCard(d,i){
@@ -524,6 +554,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contai
 function presetsModal(){
   mh.textContent='';mb.textContent='';
   mh.append(h('b',null,'Presets'),h('button',{class:'lnk',type:'button',style:'color:var(--mute)',onclick:()=>{P=JSON.parse(JSON.stringify(DEF));saveP();presetsModal()}},'คืนค่าเริ่มต้น'),h('button',{class:'btn',type:'button',onclick:closeM},'เสร็จ'));
+  mb.append(h('div',{class:'share'},h('h3',null,'แชร์ให้ทีม'),
+    h('p',{class:'note',style:'margin:0 0 8px'},'รวม presets ทุกช่อง ชุดค่า กติกา bleed และค่าตั้ง export ไว้ในไฟล์ .json ไฟล์เดียว'),
+    h('div',{class:'acts',style:'margin-top:0'},h('button',{class:'btn',type:'button',onclick:exportSettings},'Export settings ↓'),h('button',{class:'btn ghost',type:'button',onclick:importSettings},'Import settings ↑'))));
   const g=h('div',{class:'pg'});
   Object.keys(PLABEL).forEach(k=>{const arr=P[k]||(P[k]=[]),obj=k==='designSet'||k==='formatSet';
     const c=h('div',null,h('h3',null,PLABEL[k]));
@@ -533,13 +566,128 @@ function presetsModal(){
     else{const inp=h('input',{class:'in',placeholder:'เพิ่ม…',onkeydown:e=>{if(e.key==='Enter')add()}});const add=()=>{const v=inp.value.trim();if(v&&!arr.includes(v)){arr.push(v);saveP();presetsModal()}};
       c.append(h('div',{class:'padd'},inp,h('button',{class:'btn',type:'button',onclick:add},'＋')))}
     g.append(c)});
-  mb.append(g,h('p',{class:'note',style:'margin:18px 0 0'},'กติกา bleed แก้ได้ในแท็บ Bleed · preset เก็บในเครื่องของแต่ละคน'));
+  mb.append(g,h('p',{class:'note',style:'margin:18px 0 0'},'กติกา bleed แก้ได้ในแท็บ Bleed · preset เก็บในเครื่องของแต่ละคน ใช้ Export / Import settings เพื่อแชร์'));
   ov.classList.add('open')}
 document.getElementById('btnPresets').onclick=presetsModal;
 document.getElementById('go').onclick=()=>{
   if(CEP)return doExport();
   panelMsg('พร้อม export','นี่คือตัวอย่าง UI ยังไม่ได้ต่อกับ Illustrator ตัวจริงจะสร้าง folder นี้ให้ ('+active().length+' แบบ)',explorer())};
 document.getElementById('ver').onclick=()=>aboutPanel();
+
+/* ---------- full-size order-sheet viewer ---------- */
+const vw=document.getElementById('vw'),vb=document.getElementById('vb'),vpaper=document.getElementById('vpaper');
+const VZ={fit:true,z:1};
+const vFitZ=()=>Math.max(.1,Math.min((vb.clientWidth-40)/842,(vb.clientHeight-40)/595));
+function vSize(z){VZ.z=z;vpaper.style.width=Math.round(842*z)+'px';vpaper.style.height=Math.round(595*z)+'px';
+  document.getElementById('vpct').textContent=Math.round(z*100)+'%';document.getElementById('vfit').classList.toggle('on',VZ.fit)}
+function vZoom(z,ax,ay){ // keep the point under (ax, ay) — panel coords inside the viewer — where it is
+  const r=vb.getBoundingClientRect(),old=VZ.z;z=Math.min(6,Math.max(.1,z));VZ.fit=false;
+  if(ax==null){ax=r.width/2;ay=r.height/2}
+  const p0=vpaper.getBoundingClientRect(),ux=(r.left+ax-p0.left)/old,uy=(r.top+ay-p0.top)/old;
+  vSize(z);const p1=vpaper.getBoundingClientRect();
+  vb.scrollLeft+=p1.left+ux*z-(r.left+ax);vb.scrollTop+=p1.top+uy*z-(r.top+ay)}
+function vFit(){VZ.fit=true;vSize(vFitZ());vb.scrollLeft=0;vb.scrollTop=0}
+function vRender(){
+  const pages=Math.max(1,Math.ceil(active().length/PER));if(S.page>=pages)S.page=pages-1;
+  vpaper.innerHTML=sheetSVG(S.page);const sv=vpaper.querySelector('svg');if(sv){sv.setAttribute('width','100%');sv.setAttribute('height','100%')}
+  document.getElementById('vpg').textContent=p2(S.page+1)+' / '+p2(pages);
+  document.getElementById('vpages').style.display=pages>1?'':'none'}
+function vPage(d){const pages=Math.max(1,Math.ceil(active().length/PER)),n=Math.min(pages-1,Math.max(0,S.page+d));if(n!==S.page){S.page=n;vRender()}}
+function openViewer(){vRender();vw.classList.add('open');vFit();document.getElementById('vclose').focus()}
+function closeViewer(){vw.classList.remove('open');refresh()}
+document.getElementById('vclose').onclick=closeViewer;
+document.getElementById('vin').onclick=()=>vZoom(VZ.z*1.25);
+document.getElementById('vout').onclick=()=>vZoom(VZ.z/1.25);
+document.getElementById('vfit').onclick=vFit;
+document.getElementById('v100').onclick=()=>vZoom(1);
+document.getElementById('vprev').onclick=()=>vPage(-1);
+document.getElementById('vnext').onclick=()=>vPage(1);
+document.getElementById('vsvg').onclick=()=>dlSVG();
+vb.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const r=vb.getBoundingClientRect();vZoom(VZ.z*Math.exp(-e.deltaY*.0025),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+let vdrag=null;
+vb.addEventListener('pointerdown',e=>{if(e.button!==0)return;vdrag={x:e.clientX,y:e.clientY,l:vb.scrollLeft,t:vb.scrollTop};try{vb.setPointerCapture(e.pointerId)}catch(_){}vb.classList.add('drag')});
+vb.addEventListener('pointermove',e=>{if(!vdrag)return;vb.scrollLeft=vdrag.l-(e.clientX-vdrag.x);vb.scrollTop=vdrag.t-(e.clientY-vdrag.y)});
+const vEnd=()=>{vdrag=null;vb.classList.remove('drag')};vb.addEventListener('pointerup',vEnd);vb.addEventListener('pointercancel',vEnd);
+vb.addEventListener('dblclick',e=>{const r=vb.getBoundingClientRect();if(VZ.fit)vZoom(Math.max(1,VZ.z*2),e.clientX-r.left,e.clientY-r.top);else vFit()});
+window.addEventListener('resize',()=>{if(vw.classList.contains('open')&&VZ.fit)vFit()});
+document.addEventListener('keydown',e=>{if(!vw.classList.contains('open'))return;const k=e.key;
+  if(k==='Escape')closeViewer();else if(k==='+'||k==='=')vZoom(VZ.z*1.25);else if(k==='-'||k==='_')vZoom(VZ.z/1.25);else if(k==='0')vFit();else if(k==='1')vZoom(1);
+  else if(k==='ArrowLeft'||k==='PageUp')vPage(-1);else if(k==='ArrowRight'||k==='PageDown')vPage(1);else return;e.preventDefault()});
+
+/* ---------- save / open files: panel → Illustrator dialog + Node fs · browser → download / file picker ---------- */
+async function saveText(name,text,prompt,filter){
+  if(!CEP){const a=h('a',{href:URL.createObjectURL(new Blob([text],{type:'application/octet-stream'})),download:name});document.body.append(a);a.click();a.remove();return name}
+  const r=await host('pickSave',{name,dir:load('shareDir',''),prompt,filter});if(!r.path)return null;
+  let p=r.path;const ext=name.slice(name.lastIndexOf('.'));if(p.toLowerCase().slice(-ext.length)!==ext.toLowerCase())p+=ext;
+  nfs.writeFileSync(p,text,'utf8');save('shareDir',npath.dirname(p));return p}
+function openText(prompt){
+  if(!CEP)return new Promise(res=>{const i=h('input',{type:'file',accept:'.json,application/json',style:'display:none',onchange:()=>{const f=i.files[0];i.remove();if(!f)return res(null);const fr=new FileReader();fr.onload=()=>res({name:f.name,text:String(fr.result)});fr.onerror=()=>res(null);fr.readAsText(f)}});document.body.append(i);i.click()});
+  return host('pickOpen',{dir:load('shareDir',''),prompt,ext:'json',filter:'LAB.PRINT settings:*.json'}).then(r=>{if(!r.path)return null;save('shareDir',npath.dirname(r.path));
+    return {name:npath.basename(r.path),text:String(nfs.readFileSync(r.path,'utf8'))}})}
+function dlSVG(){const name='LAB_print-order'+(Math.ceil(active().length/PER)>1?'_p'+p2(S.page+1):'')+'.svg';
+  saveText(name,sheetSVG(S.page),'บันทึกใบสั่งพิมพ์เป็น SVG','SVG:*.svg').then(p=>{if(p&&CEP)panelMsg('บันทึกแล้ว',p)}).catch(e=>panelMsg('บันทึกไม่ได้',e.message))}
+
+/* ---------- share settings: one .json with every preset + export defaults ---------- */
+const STR_KEYS=['detail','material','qty','finishing','shop','client','orderer','phone','note'];
+const PDF_STD=['PDF/X-4','PDF/X-1a','High Quality Print'],AI_VER=['เวอร์ชันปัจจุบัน','CC (Legacy)','CS6'];
+const str=(v,n)=>typeof v==='string'?v.trim().slice(0,n||200):'';
+function cleanStrList(a){const out=[];(Array.isArray(a)?a:[]).forEach(x=>{const t=str(x);if(t&&out.indexOf(t)<0&&out.length<500)out.push(t)});return out}
+function cleanSets(a,kind){const out=[];(Array.isArray(a)?a:[]).forEach(it=>{if(!it||typeof it!=='object')return;const name=str(it.name,120);if(!name||out.some(o=>o.name===name)||out.length>=200)return;const v=it.v||{};
+  if(kind==='design')out.push({name,v:{detail:str(v.detail),material:str(v.material),qty:str(v.qty),sides:v.sides===2?2:1,fin:cleanStrList(v.fin)}});
+  else{const f={};FORMATS.forEach(x=>{if(v[x.k])f[x.k]=1});out.push({name,v:f})}});return out}
+function cleanRules(a){const out=[];(Array.isArray(a)?a:[]).forEach(r=>{if(!r||typeof r!=='object')return;const b=+r.bleed,m=r.max==null||r.max===''?null:+r.max;if(!isFinite(b)||b<0||b>200)return;if(m!==null&&(!isFinite(m)||m<=0))return;if(out.length<30)out.push({max:m,bleed:b})});return out}
+function cleanDefaults(d){if(!d||typeof d!=='object')return null;const o={};
+  if(['mm','cm','inch'].indexOf(d.unit)>=0)o.unit=d.unit;
+  if(d.fmt&&typeof d.fmt==='object'){o.fmt={};FORMATS.forEach(x=>o.fmt[x.k]=!!d.fmt[x.k])}
+  const op=d.opt||{};o.opt={};
+  if(PDF_STD.indexOf(op.pdfStd)>=0)o.opt.pdfStd=op.pdfStd;if(AI_VER.indexOf(op.aiVer)>=0)o.opt.aiVer=op.aiVer;if([72,150,300].indexOf(+op.jpgPpi)>=0)o.opt.jpgPpi=+op.jpgPpi;
+  if(typeof op.ascii==='boolean')o.opt.ascii=op.ascii;if(op.font==='outline'||op.font==='embed')o.opt.font=op.font;if(op.img==='embed'||op.img==='link')o.opt.img=op.img;
+  const bl=d.bleed||{};o.bleed={};if(['auto','custom','none'].indexOf(bl.mode)>=0)o.bleed.mode=bl.mode;if(isFinite(+bl.custom)&&+bl.custom>=0&&+bl.custom<=200)o.bleed.custom=+bl.custom;if(typeof bl.marks==='boolean')o.bleed.marks=bl.marks;
+  return o}
+function settingsData(){let by='';try{by=CEP?nos.userInfo().username:''}catch(e){}
+  return {app:'LAB.PRINT',kind:'settings',schema:1,version:VERSION,exported:new Date().toISOString(),by,
+    presets:JSON.parse(JSON.stringify(P)),
+    defaults:{unit:S.unit,fmt:Object.assign({},S.fmt),opt:{pdfStd:S.opt.pdfStd,aiVer:S.opt.aiVer,jpgPpi:S.opt.jpgPpi,ascii:!!S.opt.ascii,font:S.opt.font,img:S.opt.img},bleed:Object.assign({},S.bleed)}}}
+function parseSettings(text){let j;try{j=JSON.parse(String(text).replace(/^﻿/,''))}catch(e){throw new Error('ไฟล์นี้ไม่ใช่ JSON')}
+  if(!j||j.app!=='LAB.PRINT'||j.kind!=='settings'||typeof j.presets!=='object'||!j.presets)throw new Error('ไฟล์นี้ไม่ใช่ไฟล์ settings ของ LAB.PRINT');
+  const pr={},src=j.presets;STR_KEYS.forEach(k=>{if(k in src)pr[k]=cleanStrList(src[k])});
+  if('designSet' in src)pr.designSet=cleanSets(src.designSet,'design');if('formatSet' in src)pr.formatSet=cleanSets(src.formatSet,'format');
+  const rules=cleanRules(src.bleedRule);if(rules.length)pr.bleedRule=rules;
+  return {by:str(j.by,60),exported:str(j.exported,40),version:str(j.version,20),presets:pr,defaults:cleanDefaults(j.defaults)}}
+async function exportSettings(){
+  const d=new Date(),ymd=String(d.getFullYear()).slice(2)+p2(d.getMonth()+1)+p2(d.getDate());
+  try{const p=await saveText('LAB.PRINT_settings_'+ymd+'.json',JSON.stringify(settingsData(),null,2),'บันทึก settings ของ LAB.PRINT','LAB.PRINT settings:*.json');
+    if(p)panelMsg('Export settings แล้ว',[CEP?p:'ดาวน์โหลด '+p+' แล้ว','ส่งไฟล์นี้ให้เพื่อนในทีม แล้วให้เขากด Presets → Import settings'])}
+  catch(e){panelMsg('Export settings ไม่ได้',e.message||String(e))}}
+async function importSettings(){
+  let f;try{f=await openText('เลือกไฟล์ settings ของ LAB.PRINT')}catch(e){return panelMsg('เปิดไฟล์ไม่ได้',e.message||String(e))}
+  if(!f)return;let s;try{s=parseSettings(f.text)}catch(e){return panelMsg('Import ไม่ได้',[f.name,e.message])}
+  importReview(f.name,s,{mode:'merge',rules:!!s.presets.bleedRule,defaults:!!s.defaults})}
+function importReview(name,s,o){
+  mh.textContent='';mb.textContent='';
+  mh.append(h('b',null,'Import settings'),h('button',{class:'lnk',type:'button',style:'color:var(--mute)',onclick:presetsModal},'ยกเลิก'));
+  const when=s.exported?fdate(s.exported.slice(0,10)):'';
+  mb.append(h('p',{class:'eyebrow'},name),h('h2',null,'ตรวจก่อนนำเข้า'),h('p',{class:'sub'},['จาก '+(s.by||'ไม่ระบุ'),when&&'บันทึก '+when,s.version&&'LAB.PRINT '+s.version].filter(Boolean).join(' · ')));
+  const keys=STR_KEYS.concat(['designSet','formatSet']).filter(k=>k in s.presets);
+  const label=it=>typeof it==='string'?it:it.name;
+  keys.forEach(k=>{const inc=s.presets[k],cur=(P[k]||[]).map(label),nw=inc.filter(it=>cur.indexOf(label(it))<0).length;
+    mb.append(h('div',{class:'pl'},h('span',null,PLABEL[k]),h('span',{class:'mono',style:'flex:none;font-size:10px;color:var(--mute)'},inc.length+' รายการ'+(o.mode==='merge'?' · ใหม่ '+nw:''))))});
+  mb.append(h('div',{class:'row one',style:'margin-top:14px'},field('Presets',seg([['merge','รวมกับของเดิม'],['replace','แทนที่ทั้งหมด']],()=>o.mode,v=>{o.mode=v;importReview(name,s,o)}))),
+    h('p',{class:'note',style:'margin:4px 0 0'},o.mode==='merge'?'เพิ่มรายการที่ยังไม่มี · ชุดค่าชื่อซ้ำจะใช้ของในไฟล์':'รายการในหมวดที่ไฟล์มี จะถูกแทนด้วยของในไฟล์'));
+  const box=h('div',{class:'acts',style:'flex-direction:column;align-items:flex-start;gap:8px;margin-top:12px'});
+  if(s.presets.bleedRule)box.append(h('span',{class:'tog'},sw(()=>o.rules,v=>{o.rules=v;importReview(name,s,o)},'ใช้กติกา bleed'),'ใช้กติกา bleed จากไฟล์ ('+s.presets.bleedRule.map(r=>(r.max==null?'ที่เหลือ':'≤'+num(r.max)+'cm')+' '+num(r.bleed)+'mm').join(' · ')+')'));
+  if(s.defaults)box.append(h('span',{class:'tog'},sw(()=>o.defaults,v=>{o.defaults=v;importReview(name,s,o)},'ใช้ค่าตั้ง export'),'ใช้ค่าตั้ง export จากไฟล์ (format, PDF, ฟอนต์/รูป, bleed, หน่วย)'));
+  mb.append(box,h('div',{class:'acts',style:'margin-top:16px'},h('button',{class:'btn',type:'button',onclick:()=>{const n=applySettings(s,o);panelMsg('Import แล้ว',[name,'เพิ่ม/เปลี่ยน '+n+' รายการ'+(o.rules?' · ใช้กติกา bleed จากไฟล์':'')+(o.defaults?' · ใช้ค่าตั้ง export จากไฟล์':'')])}},'นำเข้า')));
+  ov.classList.add('open')}
+function applySettings(s,o){let n=0;const label=it=>typeof it==='string'?it:it.name;
+  Object.keys(s.presets).forEach(k=>{if(k==='bleedRule')return;const inc=s.presets[k];
+    if(o.mode==='replace'){n+=inc.length;P[k]=JSON.parse(JSON.stringify(inc));return}
+    const cur=P[k]||(P[k]=[]);inc.forEach(it=>{const i=cur.findIndex(c=>label(c)===label(it));
+      if(i<0){cur.push(JSON.parse(JSON.stringify(it)));n++}else if(typeof it!=='string'&&JSON.stringify(cur[i])!==JSON.stringify(it)){cur[i]=JSON.parse(JSON.stringify(it));n++}})});
+  if(o.rules&&s.presets.bleedRule){P.bleedRule=JSON.parse(JSON.stringify(s.presets.bleedRule));n++}
+  saveP();
+  if(o.defaults&&s.defaults){const d=s.defaults;if(d.unit)S.unit=d.unit;if(d.fmt)Object.assign(S.fmt,d.fmt);Object.assign(S.opt,d.opt||{});Object.assign(S.bleed,d.bleed||{});saveS()}
+  return n}
 
 /* ---------- Illustrator bridge (runs only inside the CEP panel) ---------- */
 function extDir(){let p=window.__adobe_cep__.getSystemPath('extension');try{p=decodeURI(p)}catch(e){}

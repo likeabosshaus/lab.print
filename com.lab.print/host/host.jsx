@@ -363,12 +363,32 @@ var LABPRINT = (function () {
     return { ok: true, out: out.fsName, parent: parent.fsName, files: files, fonts: fonts, warnings: warnings };
   }
 
+  /* ---- file dialogs for the panel (it reads / writes the file itself) ---- */
+  var WIN = $.os.indexOf('Windows') >= 0;
+  function startDir(p) {
+    var f = p ? new Folder(p) : null;
+    return f && f.exists ? f : Folder.desktop;
+  }
+  function pickSave(a) {
+    var f = new File(startDir(a.dir).fsName + '/' + a.name), r = null;
+    try { r = WIN ? f.saveDlg(a.prompt || 'บันทึกไฟล์', a.filter || '') : f.saveDlg(a.prompt || 'บันทึกไฟล์'); }
+    catch (e) { r = f.saveDlg(a.prompt || 'บันทึกไฟล์'); }
+    return { path: r ? r.fsName : '' };
+  }
+  function pickOpen(a) {
+    var start = new File(startDir(a.dir).fsName + '/' + (a.name || '')), r = null, ext = a.ext || 'json';
+    var filt = WIN ? (a.filter || ('*.' + ext)) : function (x) { return x instanceof Folder || new RegExp('\\.' + ext + '$', 'i').test(x.name); };
+    try { r = start.openDlg(a.prompt || 'เลือกไฟล์', filt, false); }
+    catch (e) { r = start.openDlg(a.prompt || 'เลือกไฟล์'); }
+    return { path: r ? r.fsName : '' };
+  }
+
   function openFolder(a) {
     var f = new Folder(a.path);
     return { ok: f.exists && f.execute() };
   }
 
-  var API = { getDoc: getDoc, exportJob: exportJob, openFolder: openFolder, ping: function () { return { ok: true, app: app.version }; } };
+  var API = { getDoc: getDoc, exportJob: exportJob, openFolder: openFolder, pickSave: pickSave, pickOpen: pickOpen, ping: function () { return { ok: true, app: app.version }; } };
 
   return {
     run: function (name, arg) {

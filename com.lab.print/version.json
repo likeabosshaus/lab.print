@@ -1,6 +1,6 @@
 {
-  "version": "0.1.1",
-  "notes": "ธีมสีเข้ม + ปุ่มอัปเดตจาก GitHub",
+  "version": "0.1.2",
+  "notes": "ขยายดูใบสั่งพิมพ์เต็มจอ + Export / Import settings สำหรับแชร์ในทีม",
   "files": [
     "index.html",
     "host/host.jsx",
