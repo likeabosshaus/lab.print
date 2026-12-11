@@ -6,7 +6,7 @@
 <title>LAB.PRINT</title>
 <style>
 /*FONTS*/
-:root{--bg:#f5f5f3;--pane:#fafaf9;--fld:#ebebe8;--ink:#111;--mute:#8a8a86;--line:#dededb;--accent:#ff3c00;--ok:#1a9b5c;--warn:#e08a00;
+:root{--bg:#f5f5f3;--pane:#fafaf9;--fld:#ebebe8;--ink:#111;--mute:#8a8a86;--line:#dededb;--accent:#1c1c1c;--ok:#1a9b5c;--warn:#e08a00;
   --sans:'Google Sans',system-ui,sans-serif;--mono:'Google Sans Code',ui-monospace,Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -23,7 +23,7 @@ button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
 .chip{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:3px;background:#e6e6e3;font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.04em;white-space:nowrap;text-transform:uppercase}
 .chip.acc{background:var(--accent);color:#fff}
 .lnk{font-size:11px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
-.lnk:hover{color:var(--accent)}
+.lnk:hover{color:#666}
 .tabs{flex:none;display:flex;gap:14px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{position:relative;height:32px;font-size:11.5px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:4px}
@@ -64,14 +64,14 @@ input[type=date].in{padding-right:2px}
 .dd .it b{flex:1;font-weight:400;padding:5px 0;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd .x,.xb{width:20px;height:20px;border-radius:3px;color:#999;font-size:13px;line-height:1;display:grid;place-items:center;flex:none}
 .dd .x:hover,.xb:hover{background:var(--ink);color:#fff}
-.dd .save{display:block;width:100%;padding:6px 7px;border-radius:3px;color:var(--accent);border-top:1px solid var(--line);margin-top:2px}
-.dd .save:hover{background:#fff1ec}
+.dd .save{display:block;width:100%;padding:6px 7px;border-radius:3px;color:var(--ink);font-weight:500;border-top:1px solid var(--line);margin-top:2px}
+.dd .save:hover{background:var(--fld)}
 .dd .empty{padding:6px 7px;color:var(--mute);font-size:11px}
 /* controls */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:24px;border-radius:5px;padding:0 10px;background:var(--ink);color:#fff;font-size:11px;white-space:nowrap}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px #c9c9c5}
 .btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--ink)}
-button:focus-visible,.in:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:1px}
 .seg{display:inline-flex;background:#e6e6e3;border-radius:5px;padding:2px;max-width:100%}
 .seg button{border-radius:3px;padding:0 8px;height:20px;font-size:11px;white-space:nowrap}
 .seg button.on{background:var(--ink);color:#fff}
@@ -90,7 +90,7 @@ button:focus-visible,.in:focus-visible{outline:2px solid var(--accent);outline-o
 /* design block */
 .dz{border-top:1px solid var(--ink);padding:8px 0 14px}
 .dz .hd{display:flex;gap:8px;align-items:center}
-.dz .no{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--accent);flex:none}
+.dz .no{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--mute);flex:none}
 .dz .nm{flex:1;min-width:0;border:0;background:transparent;font-size:13px;font-weight:500;outline:0;padding:2px 0;border-bottom:1px solid transparent}
 .dz .nm:focus{border-bottom-color:var(--ink)}
 .dz .sz{font-family:var(--mono);font-size:10px;color:var(--mute);white-space:nowrap;margin:1px 0 0 0}
@@ -141,8 +141,8 @@ button:focus-visible,.in:focus-visible{outline:2px solid var(--accent);outline-o
 .bar .fn b{display:block;font-weight:500;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar .cnt{font-family:var(--mono);font-size:9.5px;white-space:nowrap;opacity:.9}
 @media(max-width:379px){.bar .cnt{display:none}}
-.go{flex:none;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;background:var(--ink);color:#fff;border-radius:5px;font-size:13px;font-weight:500}
-.go:hover{background:#000}
+.go{flex:none;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;background:#fff;color:#111;border-radius:5px;font-size:13px;font-weight:500}
+.go:hover{background:#e6e6e3}
 /* overlay (presets / export result) — covers the panel, scrolls inside */
 .ov{position:fixed;left:0;top:0;right:0;bottom:0;background:var(--bg);z-index:50;display:none;flex-direction:column}
 .ov.open{display:flex}
@@ -285,7 +285,7 @@ const sw=(get,set,label)=>h('button',{class:'sw',type:'button',role:'switch','ar
 /* ---------- order sheet (A4 landscape, 842 × 595 pt) ---------- */
 const LOGO='<g fill="#ff3c00"><rect x="676.67" y="213.94" width="54.46" height="54.46"/><polygon points="61.53 76.41 61.53 213.94 61.53 268.4 88.76 241.17 115.99 213.94 115.99 76.41 61.53 76.41"/><path d="M512.54,76.41h-54.46v191.98h147.5l44.49-54.46v-83.06l-50.27-54.46h-87.26ZM598.15,213.94h-85.61v-14.3h85.61v14.3ZM598.15,145.17h-85.61v-14.3h85.61v14.3Z"/><polygon points="364.84 76.41 233.16 268.4 300.54 268.4 377.76 155.81 377.76 268.4 432.22 268.4 432.22 76.41 377.76 76.41 364.84 76.41"/><rect x="115.99" y="213.94" width="99.57" height="54.46"/></g>';
 const colorOut=()=>((CEP&&DOC.color==='CMYK')||S.cmyk)?'CMYK':'RGB';
-const PER=4,AC='#ff3c00',SANS="'Google Sans', 'Noto Sans Thai', Thonburi, Tahoma, sans-serif",MONO="'Google Sans Code', 'Roboto Mono', Menlo, Consolas, monospace";
+const PER=4,AC='#1c1c1c',SANS="'Google Sans', 'Noto Sans Thai', Thonburi, Tahoma, sans-serif",MONO="'Google Sans Code', 'Roboto Mono', Menlo, Consolas, monospace";
 const cv=document.createElement('canvas').getContext('2d');
 function meas(t,size,weight,mono){cv.font=(weight||400)+' '+size+'px '+(mono?MONO:SANS);return cv.measureText(t).width}
 function wrap(t,size,maxW,maxLines,weight){
@@ -346,7 +346,7 @@ function sheetSVG(page,withFonts){
   const cw=AW/cols,ch=AH/rws,kk=n?fit(cols,rws):1;
   items.forEach((d,i)=>{const idx=page*PER+i+1,cx=AX+cw*(i%cols)+cw/2-8,top=AY+ch*Math.floor(i/cols)+30,maxW=cw-84,maxH=ch-30-44,k=Math.min(maxW/d.w,maxH/d.h),w=d.w*k,hh=d.h*k,x=cx-w/2,y=top+(maxH-hh)/2,cy=y+hh/2,b=bleedOf(d);
     s+='<g id="design_'+idx+'">';
-    if(b)s+='<rect x="'+f(x-3.5)+'" y="'+f(y-3.5)+'" width="'+f(w+7)+'" height="'+f(hh+7)+'" fill="none" stroke="'+AC+'" stroke-width=".6" stroke-dasharray="2.5 2"/>';
+    if(b)s+='<rect x="'+f(x-3.5)+'" y="'+f(y-3.5)+'" width="'+f(w+7)+'" height="'+f(hh+7)+'" fill="none" stroke="#8a8a86" stroke-width=".6" stroke-dasharray="2.5 2"/>';
     const th=CEP&&d.ab!=null&&THUMB[d.ab];
     s+='<rect id="art_'+idx+'" x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(hh)+'" fill="#fff" stroke="#111" stroke-width=".8"/>';
     if(th)s+='<image href="'+th+'" x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(hh)+'" preserveAspectRatio="none"/><rect x="'+f(x)+'" y="'+f(y)+'" width="'+f(w)+'" height="'+f(hh)+'" fill="none" stroke="#111" stroke-width=".8"/>';
@@ -378,7 +378,7 @@ function buildTree(){
   if(S.opt.font==='embed')kids.push({n:'Fonts',demo:1,kids:[{n:'GoogleSans-Regular.ttf'},{n:'GoogleSans-Medium.ttf'},{n:'Prompt-Regular.ttf'}]});
   const out=[{n:folderName(),root:1,kids}];if(S.fmt.zip)out.push({n:folderName()+'.zip'});return out}
 const KIND={pdf:['PDF','#e0312b'],ai:['AI','#f07800'],eps:['EPS','#9a6b2f'],svg:['SVG','#1a9b5c'],jpg:['JPG','#2f6fed'],png:['PNG','#2f6fed'],tif:['TIF','#7a4fd6'],zip:['ZIP','#555'],ttf:['TTF','#111'],otf:['OTF','#111']};
-const FOLDER='<svg viewBox="0 0 20 16" width="18" height="14"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h4.3l1.8 2H17.5A1.5 1.5 0 0 1 19 4.5v9A1.5 1.5 0 0 1 17.5 15h-15A1.5 1.5 0 0 1 1 13.5z" fill="#ff3c00"/><path d="M1 5.5h18v8A1.5 1.5 0 0 1 17.5 15h-15A1.5 1.5 0 0 1 1 13.5z" fill="#ff6a3a"/></svg>';
+const FOLDER='<svg viewBox="0 0 20 16" width="18" height="14"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h4.3l1.8 2H17.5A1.5 1.5 0 0 1 19 4.5v9A1.5 1.5 0 0 1 17.5 15h-15A1.5 1.5 0 0 1 1 13.5z" fill="#3a3a3a"/><path d="M1 5.5h18v8A1.5 1.5 0 0 1 17.5 15h-15A1.5 1.5 0 0 1 1 13.5z" fill="#5a5a5a"/></svg>';
 function count(n){return n.kids?n.kids.reduce((a,k)=>a+count(k),0):1}
 function explorer(nodes){
   const box=h('div',{class:'fx'});

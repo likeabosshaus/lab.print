@@ -1,6 +1,6 @@
 {
-  "version": "0.1.0",
-  "notes": "รุ่นแรก",
+  "version": "0.1.1",
+  "notes": "ธีมสีเข้ม + ปุ่มอัปเดตจาก GitHub",
   "files": [
     "index.html",
     "host/host.jsx",

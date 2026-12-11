@@ -40,7 +40,7 @@ async def main():
         await pg.evaluate("()=>{S.job.name='Inderma-ป้ายหน้าร้าน';S.designs[2].on=false;S.opt.font='embed';S.fmt.zip=false;tab='check';render()}");await pg.wait_for_timeout(200)
         print('B checks:',await pg.evaluate("()=>checkItems().map(c=>(c.w?'! ':'ok ')+c.t)"))
         await pg.screenshot(path='out/cep_check.png')
-        await pg.click('#go');await pg.wait_for_timeout(2500)
+        await pg.evaluate("()=>{tab='designs';render()}");await pg.screenshot(path='out/dark_ui.png');await pg.click('#go');await pg.wait_for_timeout(2500)
         print('B payload:',json.dumps(await pg.evaluate("()=>window.__payload"),ensure_ascii=False))
         print('B writes:',json.dumps(await pg.evaluate("()=>window.__writes"),ensure_ascii=False))
         await pg.screenshot(path='out/cep_done.png')

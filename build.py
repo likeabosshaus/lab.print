@@ -3,9 +3,9 @@
 Usage: python3 build.py            (fonts come from node_modules: npm i @fontsource/google-sans @fontsource/google-sans-code)
 Edit VERSION / REPO / NOTES below before a release."""
 import base64, json, os, sys
-VERSION = '0.1.0'
-REPO = ''            # 'owner/repo' on GitHub (public) — enables the update button
-NOTES = 'รุ่นแรก'
+VERSION = '0.1.1'
+REPO = 'likeabosshaus/lab.print'            # 'owner/repo' on GitHub (public) — enables the update button
+NOTES = 'ธีมสีเข้ม + ปุ่มอัปเดตจาก GitHub'
 HERE = os.path.dirname(os.path.abspath(__file__))
 NM = next((p for p in (os.path.join(HERE, 'node_modules'), os.path.join(HERE, '..', 'node_modules')) if os.path.isdir(p)), None)
 R = {'thai': 'U+0E01-0E5B,U+200C-200D,U+25CC',
