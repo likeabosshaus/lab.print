@@ -1,3 +1,4 @@
+// LAB.PRINT 0.1.3
 /*
  * LAB.PRINT — Illustrator side (ExtendScript, ES3).
  * The panel calls LABPRINT.run(name, jsonArg) and gets a JSON string back.

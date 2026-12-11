@@ -914,6 +914,11 @@ async function checkUpdate(){if(!REPO)return null;const r=await fetch(RAW()+'ver
 async function applyUpdate(){
   const root=extDir(),got=[];
   for(const f of UPD.files){const r=await fetch(RAW()+f+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('โหลด '+f+' ไม่ได้ ('+r.status+')');got.push([f,new Uint8Array(await r.arrayBuffer())])}
+  // GitHub's raw files are cached for a few minutes after a push: only install a complete, matching set
+  const want=UPD.version,dec=new TextDecoder('utf-8');
+  const ok={'index.html':t=>t.indexOf("const VERSION='"+want+"'")>=0,'host/host.jsx':t=>t.indexOf('// LAB.PRINT '+want+'\n')===0||t.indexOf('// LAB.PRINT '+want+'\r')===0,
+    'CSXS/manifest.xml':t=>t.indexOf('ExtensionBundleVersion="'+want+'"')>=0,'version.json':t=>{try{return JSON.parse(t).version===want}catch(e){return false}}};
+  for(const [f,u] of got)if(ok[f]&&!ok[f](dec.decode(u)))throw new Error('GitHub ยังส่งไฟล์ของ '+want+' ไม่ครบชุด (แคชยังไม่หมดอายุ) ลองใหม่ในอีกประมาณ 5 นาที');
   got.sort((a,b)=>(a[0]==='version.json')-(b[0]==='version.json')); // version.json last: a half-finished update will simply retry
   got.forEach(([f,u])=>{const p=npath.join(root,f);try{nfs.mkdirSync(npath.dirname(p))}catch(e){}writeBytes(p+'.new',u)});
   got.forEach(([f])=>{const p=npath.join(root,f);nfs.renameSync(p+'.new',p)});}

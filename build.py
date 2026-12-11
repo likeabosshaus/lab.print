@@ -25,6 +25,10 @@ html = html.replace('/*FONTS*/', css).replace('__VERSION__', VERSION).replace('_
 open(os.path.join(ext, 'index.html'), 'w', encoding='utf-8').write(html)
 json.dump({'version': VERSION, 'notes': NOTES, 'files': ['index.html', 'host/host.jsx', 'CSXS/manifest.xml', 'version.json']},
           open(os.path.join(ext, 'version.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+hp = os.path.join(ext, 'host', 'host.jsx')
+hj = open(hp, encoding='utf-8').read()
+if hj.startswith('// LAB.PRINT '): hj = hj.split('\n', 1)[1]
+open(hp, 'w', encoding='utf-8', newline='').write('// LAB.PRINT ' + VERSION + '\n' + hj)
 man = open(os.path.join(HERE, 'src', 'manifest.src.xml'), encoding='utf-8').read().replace('__VERSION__', VERSION)
 open(os.path.join(ext, 'CSXS', 'manifest.xml'), 'w', encoding='utf-8').write(man)
 print('built', VERSION, 'repo:', REPO or '(not set)')
