@@ -1,4 +1,4 @@
-// LAB.PRINT 0.1.3
+// LAB.PRINT 0.1.4
 /*
  * LAB.PRINT — Illustrator side (ExtendScript, ES3).
  * The panel calls LABPRINT.run(name, jsonArg) and gets a JSON string back.
@@ -61,6 +61,38 @@ var LABPRINT = (function () {
       } catch (e) {}
     }
     return { names: names, frames: d.textFrames.length };
+  }
+
+  function makeThumbs(d, a) {
+    var dir = new Folder(a.thumbDir), keep = d.artboards.getActiveArtboardIndex(), wasSaved = d.saved, out = [], i, r, pt, sc, po, f;
+    if (!dir.exists) dir.create();
+    for (i = 0; i < d.artboards.length; i++) {
+      if (a.only && !has(a.only, i)) { out.push(''); continue; }
+      try {
+        d.artboards.setActiveArtboardIndex(i);
+        r = d.artboards[i].artboardRect;
+        pt = Math.max(r[2] - r[0], r[1] - r[3]);
+        sc = Math.max(1, Math.min(400, (a.thumbPx || 700) / pt * 100));
+        po = new ExportOptionsPNG24();
+        po.artBoardClipping = true; po.antiAliasing = true; po.transparency = false;
+        po.horizontalScale = sc; po.verticalScale = sc;
+        f = new File(dir.fsName + '/ab' + i + '.png');
+        if (f.exists) f.remove();
+        d.exportFile(f, ExportType.PNG24, po);
+        out.push(f.exists ? f.fsName : '');
+      } catch (e) { out.push(''); }
+    }
+    try { d.artboards.setActiveArtboardIndex(keep); } catch (e) {}
+    try { if (wasSaved && !d.saved) d.saved = true; } catch (e) {}
+    return out;
+  }
+  function thumbs(a) {
+    if (app.documents.length === 0) return { error: 'ไม่มีไฟล์เปิดอยู่' };
+    return { thumbs: makeThumbs(app.activeDocument, a) };
+  }
+  function pickFolder(a) {
+    var f = new Folder(a.start && new Folder(a.start).exists ? a.start : Folder.desktop.fsName).selectDlg(a.prompt || 'เลือก folder');
+    return { path: f ? f.fsName : '' };
   }
 
   function getDoc(a) {
@@ -130,27 +162,7 @@ var LABPRINT = (function () {
     };
 
     // small PNG of every artboard for the order sheet
-    if (a && a.thumbDir) {
-      var dir = new Folder(a.thumbDir), keep = d.artboards.getActiveArtboardIndex(), wasSaved = d.saved, po, pt, sc;
-      if (!dir.exists) dir.create();
-      res.thumbs = [];
-      for (i = 0; i < d.artboards.length; i++) {
-        try {
-          d.artboards.setActiveArtboardIndex(i);
-          pt = Math.max(res.artboards[i].w, res.artboards[i].h) * MM;
-          sc = Math.max(1, Math.min(400, (a.thumbPx || 700) / pt * 100));
-          po = new ExportOptionsPNG24();
-          po.artBoardClipping = true; po.antiAliasing = true; po.transparency = false;
-          po.horizontalScale = sc; po.verticalScale = sc;
-          f = new File(dir.fsName + '/ab' + i + '.png');
-          if (f.exists) f.remove();
-          d.exportFile(f, ExportType.PNG24, po);
-          res.thumbs.push(f.exists ? f.fsName : '');
-        } catch (e) { res.thumbs.push(''); }
-      }
-      try { d.artboards.setActiveArtboardIndex(keep); } catch (e) {}
-      try { if (wasSaved && !d.saved) d.saved = true; } catch (e) {}
-    }
+    if (a && a.thumbDir) res.thumbs = makeThumbs(d, a);
     return res;
   }
 
@@ -208,7 +220,35 @@ var LABPRINT = (function () {
     catch (e) { d.saveAs(file, opts(false)); return false; }
   }
 
-  function exportJob(a) {
+  /* ---- export, in small steps so the panel can show progress ----
+   * exportBegin → exportPrep('images' | 'fonts' | 'color') → exportStep(design, format) × n → exportEnd
+   * Everything runs on a temp copy of the saved file; JOB holds it between calls. */
+  var JOB = null;
+
+  function cleanupJob(J) {
+    try { if (J.d) J.d.close(SaveOptions.DONOTSAVECHANGES); } catch (e) {}
+    try { app.userInteractionLevel = J.level; } catch (e) {}
+    try { app.activeDocument = J.src; } catch (e) {}
+    try {
+      var left = J.tmp.getFiles(), i;
+      for (i = 0; i < left.length; i++) {
+        try {
+          if (left[i] instanceof Folder) { var g = left[i].getFiles(), k; for (k = 0; k < g.length; k++) { try { g[k].remove(); } catch (e2) {} } }
+          left[i].remove();
+        } catch (e1) {}
+      }
+      J.tmp.remove();
+    } catch (e) {}
+  }
+  function jobDoc() {
+    if (!JOB) throw new Error('ไม่มีงาน export ค้างอยู่');
+    try { JOB.d.name; } catch (e) { throw new Error('ไฟล์สำเนาที่ใช้ export ถูกปิดไปแล้ว'); }
+    try { if (app.activeDocument !== JOB.d) app.activeDocument = JOB.d; } catch (e) {}
+    return JOB.d;
+  }
+
+  function exportBegin(a) {
+    if (JOB) { cleanupJob(JOB); JOB = null; }
     if (app.documents.length === 0) return { error: 'ไม่มีไฟล์เปิดอยู่' };
     var src = app.activeDocument;
     if (String(src.path) === '') return { error: 'ไฟล์นี้ยังไม่เคยบันทึก กรุณา Save ก่อน แล้วกด Export อีกครั้ง' };
@@ -221,147 +261,130 @@ var LABPRINT = (function () {
     var out = new Folder(parent.fsName + '/' + a.folder);
     if (!out.exists && !out.create()) return { error: 'สร้าง folder ไม่ได้: ' + out.fsName };
 
-    var warnings = [], files = [], fonts = [], i, j, x, d = null, des, b, o, f, t, n;
     var tmp = new Folder(Folder.temp.fsName + '/labprint_' + (new Date().getTime()));
     tmp.create();
-    var ext = fname(srcFile).replace(/^.*\./, '');
-    var work = new File(tmp.fsName + '/work.' + ext);
-    if (!srcFile.copy(work)) return { error: 'ทำสำเนาไฟล์ไม่สำเร็จ' };
+    var work = new File(tmp.fsName + '/work.' + fname(srcFile).replace(/^.*\./, ''));
+    if (!srcFile.copy(work)) { try { tmp.remove(); } catch (e) {} return { error: 'ทำสำเนาไฟล์ไม่สำเร็จ' }; }
 
-    var level = app.userInteractionLevel;
+    JOB = { a: a, src: src, tmp: tmp, out: out, parent: parent, level: app.userInteractionLevel, d: null, warnings: [], files: [], fonts: [] };
     app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
     try {
-      d = app.open(work);
-      unlockAll(d);
-      fonts = collectFonts(d, 6000).names;
+      JOB.d = app.open(work);
+      unlockAll(JOB.d);
+      JOB.fonts = collectFonts(JOB.d, 6000).names;
+    } catch (e) {
+      var msg = 'เปิดสำเนาไฟล์ไม่ได้: ' + (e.message || e);
+      cleanupJob(JOB); JOB = null;
+      return { error: msg };
+    }
+    return { ok: true, out: out.fsName, parent: parent.fsName, links: JOB.d.placedItems.length, texts: JOB.d.textFrames.length };
+  }
 
-      // images
+  function exportPrep(p) {
+    var d = jobDoc(), a = JOB.a, out = JOB.out, warn = JOB.warnings, i, f, t;
+    if (p.step === 'images') {
       if (a.opt.img === 'link') {
-        var linksDir = new Folder(out.fsName + '/Links'), copied = 0;
+        var linksDir = new Folder(out.fsName + '/Links');
         for (i = d.placedItems.length - 1; i >= 0; i--) {
           try {
             f = d.placedItems[i].file;
-            if (!f || !f.exists) { warnings.push('link หาย 1 รายการ (ข้ามไป)'); continue; }
+            if (!f || !f.exists) { warn.push('link หาย 1 รายการ (ข้ามไป)'); continue; }
             if (!linksDir.exists) linksDir.create();
             t = new File(linksDir.fsName + '/' + fname(f));
             if (!t.exists) f.copy(t);
-            copied++;
             try { d.placedItems[i].relink(t); } catch (e2) {}
-          } catch (e) { warnings.push('คัดลอก link ไม่ได้ 1 รายการ'); }
+          } catch (e) { warn.push('คัดลอก link ไม่ได้ 1 รายการ'); }
         }
       } else {
         var emb = 0;
-        for (i = d.placedItems.length - 1; i >= 0; i--) {
-          try { d.placedItems[i].embed(); } catch (e) { emb++; }
-        }
-        if (emb) warnings.push('embed รูปไม่ได้ ' + emb + ' รายการ (link หายหรือไฟล์ไม่รองรับ)');
+        for (i = d.placedItems.length - 1; i >= 0; i--) { try { d.placedItems[i].embed(); } catch (e) { emb++; } }
+        if (emb) warn.push('embed รูปไม่ได้ ' + emb + ' รายการ (link หายหรือไฟล์ไม่รองรับ)');
       }
-
-      // fonts
+    } else if (p.step === 'fonts') {
       if (a.opt.font === 'outline') {
         var bad = 0;
-        for (i = d.textFrames.length - 1; i >= 0; i--) {
-          try { d.textFrames[i].createOutline(); } catch (e) { bad++; }
-        }
-        if (bad) warnings.push('outline ไม่ได้ ' + bad + ' กล่องข้อความ (อาจอยู่ใน layer ที่ซ่อน)');
+        for (i = d.textFrames.length - 1; i >= 0; i--) { try { d.textFrames[i].createOutline(); } catch (e) { bad++; } }
+        if (bad) warn.push('outline ไม่ได้ ' + bad + ' กล่องข้อความ (อาจอยู่ใน layer ที่ซ่อน)');
       }
-
-      // colour
+    } else if (p.step === 'color') {
       if (a.cmyk && d.documentColorSpace !== DocumentColorSpace.CMYK) {
-        try { app.executeMenuCommand('doc-color-cmyk'); } catch (e) { warnings.push('แปลงเป็น CMYK ไม่สำเร็จ'); }
-        if (d.documentColorSpace !== DocumentColorSpace.CMYK) warnings.push('เอกสารยังเป็น RGB');
+        try { app.executeMenuCommand('doc-color-cmyk'); } catch (e) { warn.push('แปลงเป็น CMYK ไม่สำเร็จ'); }
+        if (d.documentColorSpace !== DocumentColorSpace.CMYK) warn.push('เอกสารยังเป็น RGB');
       }
-
-      var prevDir = new Folder(out.fsName + '/preview');
-      for (x = 0; x < a.designs.length; x++) {
-        des = a.designs[x];
-        if (des.idx >= d.artboards.length) { warnings.push('ไม่พบ artboard ของ ' + des.base); continue; }
-        d.artboards.setActiveArtboardIndex(des.idx);
-        var info = abInfo(d, des.idx), longPt = Math.max(info.w, info.h) * MM;
-
-        if (a.fmt.jpg) {
-          try {
-            if (!prevDir.exists) prevDir.create();
-            n = prevDir.fsName + '/' + des.prev + '.jpg';
-            produce(tmp, 'jpg', n, function (file) {
-              var jo = new ExportOptionsJPEG(), sc = Math.min((a.opt.ppi || 150) / 72 * 100, 4000 / longPt * 100, 776);
-              jo.artBoardClipping = true; jo.antiAliasing = true; jo.qualitySetting = 85;
-              jo.horizontalScale = sc; jo.verticalScale = sc;
-              d.exportFile(file, ExportType.JPEG, jo);
-            });
-            files.push('preview/' + des.prev + '.jpg');
-          } catch (e) { warnings.push(des.base + ' · JPG: ' + e.message); }
-        }
-        if (a.fmt.tiff) {
-          try {
-            var ppi = a.opt.ppi || 150, cap = Math.floor(20000 / (longPt / 72));
-            if (ppi > cap) { ppi = Math.max(36, cap); warnings.push(des.base + ' · TIFF ลดเหลือ ' + ppi + ' ppi เพราะงานใหญ่มาก'); }
-            produce(tmp, 'tif', out.fsName + '/' + des.base + '.tif', function (file) {
-              var to = new ExportOptionsTIFF();
-              to.resolution = ppi; to.artBoardClipping = true; to.lZWCompression = true;
-              to.imageColorSpace = ImageColorSpace.CMYK;
-              d.exportFile(file, ExportType.TIFF, to);
-            });
-            files.push(des.base + '.tif');
-          } catch (e) { warnings.push(des.base + ' · TIFF: ' + e.message); }
-        }
-        if (a.fmt.svg) {
-          try {
-            produce(tmp, 'svg', out.fsName + '/' + des.base + '.svg', function (file) {
-              var so = new ExportOptionsSVG();
-              so.saveMultipleArtboards = true; so.artboardRange = String(des.idx + 1);
-              so.fontType = SVGFontType.OUTLINEFONT; so.embedRasterImages = true; so.coordinatePrecision = 3;
-              d.exportFile(file, ExportType.SVG, so);
-            });
-            files.push(des.base + '.svg');
-          } catch (e) { warnings.push(des.base + ' · SVG: ' + e.message); }
-        }
-        if (a.fmt.pdf) {
-          try {
-            var presetOk = true;
-            produce(tmp, 'pdf', out.fsName + '/' + des.base + '.pdf', function (file) { presetOk = savePDF(d, file, des.idx, a, des.bleed || 0); });
-            if (!presetOk && x === 0) warnings.push('ไม่พบ preset ' + a.opt.pdfStd + ' ในเครื่องนี้ ใช้ค่า PDF มาตรฐานแทน');
-            files.push(des.base + '.pdf');
-          } catch (e) { warnings.push(des.base + ' · PDF: ' + e.message); }
-        }
-        if (a.fmt.eps) {
-          try {
-            produce(tmp, 'eps', out.fsName + '/' + des.base + '.eps', function (file) {
-              var eo = new EPSSaveOptions();
-              eo.saveMultipleArtboards = true; eo.artboardRange = String(des.idx + 1);
-              eo.embedAllFonts = true; eo.embedLinkedFiles = true; eo.cmykPostScript = true;
-              d.saveAs(file, eo);
-            });
-            files.push(des.base + '.eps');
-          } catch (e) { warnings.push(des.base + ' · EPS: ' + e.message); }
-        }
-        if (a.fmt.ai) {
-          try {
-            produce(tmp, 'ai', out.fsName + '/' + des.base + '.ai', function (file) {
-              var io = new IllustratorSaveOptions();
-              if (a.opt.aiVer === 'CS6') io.compatibility = Compatibility.ILLUSTRATOR16;
-              else if (a.opt.aiVer === 'CC (Legacy)') io.compatibility = Compatibility.ILLUSTRATOR17;
-              io.saveMultipleArtboards = true; io.artboardRange = String(des.idx + 1);
-              io.embedLinkedFiles = a.opt.img !== 'link'; io.pdfCompatible = true; io.compressed = true; io.embedICCProfile = true;
-              d.saveAs(file, io);
-            });
-            files.push(des.base + '.ai');
-          } catch (e) { warnings.push(des.base + ' · AI: ' + e.message); }
-        }
-      }
-    } catch (err) {
-      warnings.push('หยุดกลางคัน: ' + (err.message || err) + (err.line ? ' (บรรทัด ' + err.line + ')' : ''));
-    } finally {
-      try { if (d) d.close(SaveOptions.DONOTSAVECHANGES); } catch (e) {}
-      app.userInteractionLevel = level;
-      try { app.activeDocument = src; } catch (e) {}
-      try {
-        var left = tmp.getFiles();
-        for (i = 0; i < left.length; i++) { try { left[i].remove(); } catch (e) {} }
-        tmp.remove();
-      } catch (e) {}
     }
-    return { ok: true, out: out.fsName, parent: parent.fsName, files: files, fonts: fonts, warnings: warnings };
+    return { ok: true };
+  }
+
+  function exportStep(p) {
+    var d = jobDoc(), a = JOB.a, out = JOB.out, warn = JOB.warnings, files = JOB.files, des = a.designs[p.i], fmt = p.fmt, n;
+    if (!des) return { error: 'ไม่พบแบบลำดับที่ ' + (p.i + 1) };
+    if (des.idx >= d.artboards.length) { warn.push('ไม่พบ artboard ของ ' + des.base); return { ok: true }; }
+    d.artboards.setActiveArtboardIndex(des.idx);
+    var info = abInfo(d, des.idx), longPt = Math.max(info.w, info.h) * MM;
+    try {
+      if (fmt === 'jpg') {
+        var prevDir = new Folder(out.fsName + '/preview');
+        if (!prevDir.exists) prevDir.create();
+        produce(JOB.tmp, 'jpg', prevDir.fsName + '/' + des.prev + '.jpg', function (file) {
+          var jo = new ExportOptionsJPEG(), sc = Math.min((a.opt.ppi || 150) / 72 * 100, 4000 / longPt * 100, 776);
+          jo.artBoardClipping = true; jo.antiAliasing = true; jo.qualitySetting = 85;
+          jo.horizontalScale = sc; jo.verticalScale = sc;
+          d.exportFile(file, ExportType.JPEG, jo);
+        });
+        files.push('preview/' + des.prev + '.jpg');
+      } else if (fmt === 'tiff') {
+        var ppi = a.opt.ppi || 150, cap = Math.floor(20000 / (longPt / 72));
+        if (ppi > cap) { ppi = Math.max(36, cap); warn.push(des.base + ' · TIFF ลดเหลือ ' + ppi + ' ppi เพราะงานใหญ่มาก'); }
+        produce(JOB.tmp, 'tif', out.fsName + '/' + des.base + '.tif', function (file) {
+          var to = new ExportOptionsTIFF();
+          to.resolution = ppi; to.artBoardClipping = true; to.lZWCompression = true;
+          to.imageColorSpace = ImageColorSpace.CMYK;
+          d.exportFile(file, ExportType.TIFF, to);
+        });
+        files.push(des.base + '.tif');
+      } else if (fmt === 'svg') {
+        produce(JOB.tmp, 'svg', out.fsName + '/' + des.base + '.svg', function (file) {
+          var so = new ExportOptionsSVG();
+          so.saveMultipleArtboards = true; so.artboardRange = String(des.idx + 1);
+          so.fontType = SVGFontType.OUTLINEFONT; so.embedRasterImages = true; so.coordinatePrecision = 3;
+          d.exportFile(file, ExportType.SVG, so);
+        });
+        files.push(des.base + '.svg');
+      } else if (fmt === 'pdf') {
+        var presetOk = true;
+        produce(JOB.tmp, 'pdf', out.fsName + '/' + des.base + '.pdf', function (file) { presetOk = savePDF(d, file, des.idx, a, des.bleed || 0); });
+        if (!presetOk && !JOB.pdfWarned) { JOB.pdfWarned = true; warn.push('ไม่พบ preset ' + a.opt.pdfStd + ' ในเครื่องนี้ ใช้ค่า PDF มาตรฐานแทน'); }
+        files.push(des.base + '.pdf');
+      } else if (fmt === 'eps') {
+        produce(JOB.tmp, 'eps', out.fsName + '/' + des.base + '.eps', function (file) {
+          var eo = new EPSSaveOptions();
+          eo.saveMultipleArtboards = true; eo.artboardRange = String(des.idx + 1);
+          eo.embedAllFonts = true; eo.embedLinkedFiles = true; eo.cmykPostScript = true;
+          d.saveAs(file, eo);
+        });
+        files.push(des.base + '.eps');
+      } else if (fmt === 'ai') {
+        produce(JOB.tmp, 'ai', out.fsName + '/' + des.base + '.ai', function (file) {
+          var io = new IllustratorSaveOptions();
+          if (a.opt.aiVer === 'CS6') io.compatibility = Compatibility.ILLUSTRATOR16;
+          else if (a.opt.aiVer === 'CC (Legacy)') io.compatibility = Compatibility.ILLUSTRATOR17;
+          io.saveMultipleArtboards = true; io.artboardRange = String(des.idx + 1);
+          io.embedLinkedFiles = a.opt.img !== 'link'; io.pdfCompatible = true; io.compressed = true; io.embedICCProfile = true;
+          d.saveAs(file, io);
+        });
+        files.push(des.base + '.ai');
+      }
+    } catch (e) {
+      warn.push(des.base + ' · ' + String(fmt).toUpperCase() + ': ' + (e.message || e));
+    }
+    return { ok: true };
+  }
+
+  function exportEnd(p) {
+    if (!JOB) return { error: 'ไม่มีงาน export ค้างอยู่' };
+    var J = JOB, r = { ok: true, out: J.out.fsName, parent: J.parent.fsName, files: J.files, fonts: J.fonts, warnings: J.warnings };
+    cleanupJob(J); JOB = null;
+    return r;
   }
 
   /* ---- file dialogs for the panel (it reads / writes the file itself) ---- */
@@ -389,7 +412,7 @@ var LABPRINT = (function () {
     return { ok: f.exists && f.execute() };
   }
 
-  var API = { getDoc: getDoc, exportJob: exportJob, openFolder: openFolder, pickSave: pickSave, pickOpen: pickOpen, ping: function () { return { ok: true, app: app.version }; } };
+  var API = { getDoc: getDoc, thumbs: thumbs, pickFolder: pickFolder, exportBegin: exportBegin, exportPrep: exportPrep, exportStep: exportStep, exportEnd: exportEnd, openFolder: openFolder, pickSave: pickSave, pickOpen: pickOpen, ping: function () { return { ok: true, app: app.version }; } };
 
   return {
     run: function (name, arg) {

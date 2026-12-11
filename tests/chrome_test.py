@@ -11,7 +11,11 @@ window.__calls=[];window.__writes={};
 window.__adobe_cep__={getSystemPath:()=>'file:///Users/t/Library/Application%20Support/Adobe/CEP/extensions/com.lab.print',addEventListener:()=>{},
  evalScript:(code,cb)=>{window.__calls.push(code.slice(0,60));let r='ok';
   if(code.indexOf('"getDoc"')>0)r=JSON.stringify(DOCJ);
-  else if(code.indexOf('"exportJob"')>0){window.__payload=JSON.parse(JSON.parse(code.slice(code.indexOf(',')+1,-1)));r=JSON.stringify({ok:true,out:'/Users/t/out/'+window.__payload.folder,parent:'/Users/t/out',files:['a.pdf'],fonts:['GoogleSans-Regular'],warnings:['ทดสอบคำเตือน']})}
+  else if(code.indexOf('"pickFolder"')>0)r='{"path":"/Users/t/out"}';
+  else if(code.indexOf('"thumbs"')>0)r='{"thumbs":[]}';
+  else if(code.indexOf('"exportBegin"')>0){window.__payload=JSON.parse(JSON.parse(code.slice(code.indexOf(',')+1,-1)));r=JSON.stringify({ok:true,out:'/Users/t/out/'+window.__payload.folder,parent:'/Users/t/out',links:1,texts:2})}
+  else if(code.indexOf('"exportPrep"')>0||code.indexOf('"exportStep"')>0)r='{"ok":true}';
+  else if(code.indexOf('"exportEnd"')>0)r=JSON.stringify({ok:true,out:'/Users/t/out/'+(window.__payload||{}).folder,parent:'/Users/t/out',files:['a.pdf'],fonts:['GoogleSans-Regular'],warnings:['ทดสอบคำเตือน']});
   else if(code.indexOf('"openFolder"')>0)r='{"ok":true}';
   setTimeout(()=>cb(r),10)}};
 const B=s=>({toString:()=>s,length:10});
@@ -40,7 +44,10 @@ async def main():
         await pg.evaluate("()=>{S.job.name='Inderma-ป้ายหน้าร้าน';S.designs[2].on=false;S.opt.font='embed';S.fmt.zip=false;tab='check';render()}");await pg.wait_for_timeout(200)
         print('B checks:',await pg.evaluate("()=>checkItems().map(c=>(c.w?'! ':'ok ')+c.t)"))
         await pg.screenshot(path='out/cep_check.png')
-        await pg.evaluate("()=>{tab='designs';render()}");await pg.screenshot(path='out/dark_ui.png');await pg.click('#go');await pg.wait_for_timeout(2500)
+        await pg.evaluate("()=>{tab='designs';render()}");await pg.screenshot(path='out/dark_ui.png');await pg.click('#go')
+        for _ in range(100):
+            await pg.wait_for_timeout(200)
+            if await pg.evaluate("()=>document.querySelector('#mh b')?.textContent==='Export เสร็จแล้ว'"): break
         print('B payload:',json.dumps(await pg.evaluate("()=>window.__payload"),ensure_ascii=False))
         print('B writes:',json.dumps(await pg.evaluate("()=>window.__writes"),ensure_ascii=False))
         await pg.screenshot(path='out/cep_done.png')

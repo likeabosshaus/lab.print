@@ -2,15 +2,15 @@
 const fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');
 global.nfs=fs;global.npath=path;global.nos=os;global.nreq=require;global.CEP=false;global.REPO='';global.VERSION='0';global.BRANCH='main';
 global.DOC={none:true};global.S={opt:{}};global.busy=false;
-const src=fs.readFileSync(path.join(__dirname,'..','bridge.js'),'utf8');
-(0,eval)(src.replace(/^const |^let /gm,'var ').replace(/^(async )?function /gm,m=>m));
+const html=fs.readFileSync(path.join(__dirname,'..','src','index.src.html'),'utf8');
+const src=html.slice(html.indexOf('/* fonts: find installed font files'),html.indexOf('/* overlays */'));
 (0,eval)(src.replace(/^(const|let) /gm,'var '));
 // 1 host.jsx: JSON + dispatcher with a fake Illustrator
-global.app={documents:{length:0},version:'30.0'};
-(0,eval)(fs.readFileSync('/tmp/h.js','utf8').replace('var LABPRINT','globalThis.LABPRINT'));
+global.app={documents:{length:0},version:'30.0'};global.$={os:'Macintosh OS 15'};
+(0,eval)(fs.readFileSync(path.join(__dirname,'..','com.lab.print','host','host.jsx'),'utf8').replace('var LABPRINT','globalThis.LABPRINT'));
 console.log('ping   ',LABPRINT.run('ping',null));
 console.log('nodoc  ',LABPRINT.run('getDoc','{"thumbDir":"/tmp/x"}'));
-console.log('export ',LABPRINT.run('exportJob','{"folder":"ทดสอบ \\"q\\""}'));
+console.log('export ',LABPRINT.run('exportBegin','{"folder":"ทดสอบ \\"q\\""}'));
 console.log('bad    ',LABPRINT.run('nope',null));
 // 2 fonts
 const dirs=['/usr/share/fonts'];

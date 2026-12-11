@@ -31,7 +31,7 @@ async def main():
             await pg.goto(URL); await pg.wait_for_timeout(400); return pg
         # ---- viewer, wide panel
         pg=await page(1100,760)
-        await pg.click('.side .js-sheet'); await pg.wait_for_timeout(150)
+        await pg.click('.side .js-sheet'); await pg.wait_for_timeout(900)
         check(await pg.evaluate("vw.classList.contains('open')"),'click on the sheet opens the viewer')
         fit=await pg.evaluate("VZ.z"); w0=await pg.evaluate("vpaper.getBoundingClientRect().width")
         check(abs(w0-842*fit)<2 and w0>900,'viewer fits the panel (%.0f px wide, %d%%)'%(w0,fit*100))
@@ -46,15 +46,15 @@ async def main():
         await pg.screenshot(path=OUT+'/v_zoomed.png')
         await pg.click('#vfit'); await pg.screenshot(path=OUT+'/v_fit.png')
         check(await pg.evaluate("VZ.fit"),'พอดี returns to fit')
-        await pg.keyboard.press('Escape'); check(not await pg.evaluate("vw.classList.contains('open')"),'Esc closes the viewer')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(500); check(not await pg.evaluate("vw.classList.contains('open')"),'Esc closes the viewer')
         # pages
         await pg.evaluate("()=>{for(let i=0;i<4;i++)S.designs.push(newDesign('X'+i,210,297));render()}")
-        await pg.click('.side .pvh .lnk'); await pg.wait_for_timeout(100)
+        await pg.click('.side .pvh .lnk'); await pg.wait_for_timeout(900)
         await pg.click('#vnext'); check(await pg.evaluate("document.getElementById('vpg').textContent")=='02 / 07','page buttons in viewer (overview + 6 designs)')
         await pg.keyboard.press('Escape')
         # ---- viewer, narrow panels
         for w,h in ((280,420),(400,760)):
-            pn=await page(w,h); await pn.evaluate("()=>{tab='sheet';render()}"); await pn.click('.main .js-sheet'); await pn.wait_for_timeout(150)
+            pn=await page(w,h); await pn.evaluate("()=>{tab='sheet';render()}"); await pn.click('.main .js-sheet'); await pn.wait_for_timeout(900)
             ov=await pn.evaluate("['.vh','.vf'].map(s=>{const e=document.querySelector(s);return e.scrollWidth-e.clientWidth})")
             check(ov==[0,0],'viewer bars fit at %dx%d'%(w,h))
             await pn.screenshot(path=OUT+'/v_%d.png'%w)

@@ -6,24 +6,24 @@
 <title>LAB.PRINT</title>
 <style>
 /*FONTS*/
-:root{--bg:#f5f5f3;--pane:#fafaf9;--fld:#ebebe8;--ink:#111;--mute:#8a8a86;--line:#dededb;--accent:#1c1c1c;--ok:#1a9b5c;--warn:#e08a00;
+:root{--bg:#f5f5f3;--pane:#fafaf9;--fld:#ebebe8;--ink:#111;--mute:#8a8a86;--line:#dededb;--accent:#1c1c1c;--ok:#1a9b5c;--warn:#e08a00;--onink:#fff;--onacc:#fff;--chip:#e6e6e3;--ctl:#cfcfcb;--bd:#c9c9c5;--bx:#b5b5b1;--card:#fff;--hov:#dcdcd8;--lnkh:#666;--car:#666;--xc:#999;--dot:#cfcfcc;--fxl:#efefec;--fxh:#f3f3f0;--c7:#777;--focus:#6b6b6b;--barbg:#1c1c1c;--knob:#fff;--knobon:#fff;
   --sans:'Google Sans',system-ui,sans-serif;--mono:'Google Sans Code',ui-monospace,Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:12px;line-height:1.4;-webkit-font-smoothing:antialiased;overflow:hidden;min-width:260px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
-::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#cfcfcb;border-radius:4px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:var(--ctl);border-radius:4px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-track{background:transparent}
 .mono{font-family:var(--mono);letter-spacing:.02em}
 /* shell: nav / body / export bar — fills whatever size the panel is */
 .app{height:100%;display:flex;flex-direction:column}
 .top{flex:none;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-bottom:1px solid var(--line)}
 .top svg{height:12px;width:auto;display:block;flex:none}
 .sp{flex:1;min-width:0}
-.chip{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:3px;background:#e6e6e3;font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.04em;white-space:nowrap;text-transform:uppercase}
-.chip.acc{background:var(--accent);color:#fff}
+.chip{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:3px;background:var(--chip);font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.04em;white-space:nowrap;text-transform:uppercase}
+.chip.acc{background:var(--accent);color:var(--onacc)}
 .lnk{font-size:11px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
-.lnk:hover{color:#666}
+.lnk:hover{color:var(--lnkh)}
 .tabs{flex:none;display:flex;gap:14px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{position:relative;height:32px;font-size:11.5px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:4px}
@@ -31,10 +31,10 @@ button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
 .tabs button.on{color:var(--ink);font-weight:500}
 .tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)}
 .tabs button .n{width:5px;height:5px;border-radius:50%;background:var(--warn)}
-.body{flex:1;min-height:0;display:flex}
+.body{flex:1;min-height:0;display:flex;overflow:hidden}
 .main{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;padding:14px 12px 28px}
 .side{display:none}
-.wide .side{display:block;flex:1.25;min-width:0;overflow:auto;border-left:1px solid var(--line);background-color:var(--pane);background-image:radial-gradient(#cfcfcc .7px,transparent .8px);background-size:12px 12px;padding:14px}
+.wide .side{display:block;flex:1.25;min-width:0;overflow:auto;border-left:1px solid var(--line);background-color:var(--pane);background-image:radial-gradient(var(--dot) .7px,transparent .8px);background-size:12px 12px;padding:14px}
 .wide .main{flex:none;width:400px}
 .wide .tabs .only-narrow{display:none}
 /* section head */
@@ -50,43 +50,45 @@ h2{font-weight:500;font-size:20px;line-height:1.15;margin:0;letter-spacing:-.005
 label.f{display:block;min-width:0}
 label.f>span{display:block;font-size:10.5px;color:var(--mute);margin:0 0 3px}
 .in{width:100%;height:28px;background:var(--fld);border:1px solid transparent;border-radius:5px;padding:0 8px;outline:0;min-width:0;font-size:12px}
-.in:focus{border-color:var(--ink);background:#fff}
-select.in{appearance:none;-webkit-appearance:none;padding-right:20px;background-image:linear-gradient(45deg,transparent 50%,#111 50%),linear-gradient(135deg,#111 50%,transparent 50%);background-position:calc(100% - 11px) 55%,calc(100% - 7px) 55%;background-size:4px 4px;background-repeat:no-repeat}
+.in:focus{border-color:var(--ink);background:var(--card)}
+select.in{appearance:none;-webkit-appearance:none;padding-right:20px;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 11px) 55%,calc(100% - 7px) 55%;background-size:4px 4px;background-repeat:no-repeat}
 input[type=date].in{padding-right:2px}
 .combo{position:relative}
 .combo .in{padding-right:24px}
-.combo .car{position:absolute;right:2px;top:2px;width:24px;height:24px;border-radius:4px;display:grid;place-items:center;color:#666;font-size:10px}
-.combo .car:hover{background:#dcdcd8}
-.dd{position:absolute;left:0;right:0;top:calc(100% + 3px);background:#fff;border:1px solid var(--ink);border-radius:5px;padding:3px;z-index:30;max-height:190px;overflow:auto;display:none}
+.combo .car{position:absolute;right:2px;top:2px;width:24px;height:24px;border-radius:4px;display:grid;place-items:center;color:var(--car);font-size:10px}
+.combo .car:hover{background:var(--hov)}
+.dd{position:absolute;left:0;right:0;top:calc(100% + 3px);background:var(--card);border:1px solid var(--ink);border-radius:5px;padding:3px;z-index:30;max-height:190px;overflow:auto;display:none}
 .combo.open .dd{display:block}
 .dd .it{display:flex;align-items:center;border-radius:3px;padding:0 2px 0 7px}
 .dd .it:hover{background:var(--fld)}
 .dd .it b{flex:1;font-weight:400;padding:5px 0;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dd .x,.xb{width:20px;height:20px;border-radius:3px;color:#999;font-size:13px;line-height:1;display:grid;place-items:center;flex:none}
-.dd .x:hover,.xb:hover{background:var(--ink);color:#fff}
+.dd .x,.xb{width:20px;height:20px;border-radius:3px;color:var(--xc);font-size:13px;line-height:1;display:grid;place-items:center;flex:none}
+.dd .x:hover,.xb:hover{background:var(--ink);color:var(--onink)}
 .dd .save{display:block;width:100%;padding:6px 7px;border-radius:3px;color:var(--ink);font-weight:500;border-top:1px solid var(--line);margin-top:2px}
 .dd .save:hover{background:var(--fld)}
 .dd .empty{padding:6px 7px;color:var(--mute);font-size:11px}
 /* controls */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:24px;border-radius:5px;padding:0 10px;background:var(--ink);color:#fff;font-size:11px;white-space:nowrap}
-.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px #c9c9c5}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:24px;border-radius:5px;padding:0 10px;background:var(--ink);color:var(--onink);font-size:11px;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--bd)}
 .btn.ghost:hover{box-shadow:inset 0 0 0 1px var(--ink)}
-button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:1px}
-.seg{display:inline-flex;background:#e6e6e3;border-radius:5px;padding:2px;max-width:100%}
-.seg button{border-radius:3px;padding:0 8px;height:20px;font-size:11px;white-space:nowrap}
-.seg button.on{background:var(--ink);color:#fff}
-.sw{width:28px;height:16px;border-radius:4px;background:#cfcfcb;position:relative;flex:none}
-.sw::after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:2.5px;background:#fff;transition:left .12s}
+button:focus-visible,.in:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.seg{position:relative;display:inline-flex;background:var(--chip);border-radius:5px;padding:2px;max-width:100%}
+.seg button{position:relative;z-index:1;border-radius:3px;padding:0 8px;height:20px;font-size:11px;white-space:nowrap;transition:color .2s ease-out,transform .42s cubic-bezier(.3,1.5,.55,1)}
+.seg button.on{background:var(--ink);color:var(--onink)}
+.sw{width:28px;height:16px;border-radius:4px;background:var(--ctl);position:relative;flex:none}
+.sw .knob{position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:2.5px;background:var(--knob);transition:width .32s cubic-bezier(.3,1.45,.55,1),transform .32s cubic-bezier(.3,1.45,.55,1)}
 .sw[aria-checked=true]{background:var(--ink)}
-.sw[aria-checked=true]::after{left:14px}
+.sw[aria-checked=true] .knob{transform:translateX(12px);background:var(--knobon)}
+.sw:active .knob{width:16px;transition-duration:.14s;transition-timing-function:ease-out}
+.sw[aria-checked=true]:active .knob{transform:translateX(8px)}
 .acts{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .tog{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .note{font-size:10.5px;color:var(--mute)}
 .tagchips{display:flex;flex-wrap:wrap;gap:4px}
-.tg{height:22px;border-radius:4px;padding:0 8px;font-size:11px;background:#e6e6e3;white-space:nowrap}
-.tg.on{background:var(--ink);color:#fff}
-.tg.add{background:transparent;box-shadow:inset 0 0 0 1px #c9c9c5;color:var(--mute)}
-.tgin{height:22px;border:1px solid var(--ink);border-radius:4px;padding:0 8px;font-size:11px;width:110px;outline:0;background:#fff}
+.tg{height:22px;border-radius:4px;padding:0 8px;font-size:11px;background:var(--chip);white-space:nowrap}
+.tg.on{background:var(--ink);color:var(--onink)}
+.tg.add{background:transparent;box-shadow:inset 0 0 0 1px var(--bd);color:var(--mute)}
+.tgin{height:22px;border:1px solid var(--ink);border-radius:4px;padding:0 8px;font-size:11px;width:110px;outline:0;background:var(--card)}
 /* design block */
 .dz{border-top:1px solid var(--ink);padding:8px 0 14px}
 .dz .hd{display:flex;gap:8px;align-items:center}
@@ -99,7 +101,7 @@ button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:
 .sizes em{font-style:normal;color:var(--mute);font-family:var(--mono);font-size:10px}
 /* format rows */
 .fr{display:flex;align-items:center;gap:10px;width:100%;padding:7px 0;border-top:1px solid var(--line)}
-.fr .bx{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1px #b5b5b1;flex:none}
+.fr .bx{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--bx);flex:none}
 .fr.on .bx{background:var(--accent);box-shadow:none}
 .fr b{font-family:var(--mono);font-weight:500;font-size:12px;width:38px;flex:none}
 .fr span{color:var(--mute);font-size:11px;min-width:0}
@@ -121,6 +123,53 @@ button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:
 .sheet svg{display:block;width:100%;height:auto}
 .sheet::after{content:"⤢  ขยาย";position:absolute;right:8px;bottom:8px;height:20px;line-height:20px;padding:0 8px;border-radius:4px;background:rgba(17,17,17,.82);color:#fff;font-size:10.5px;opacity:0;transition:opacity .12s;pointer-events:none}
 .sheet:hover::after,.sheet:focus-visible::after{opacity:1}
+/* dark theme: panel only — the order sheet (.sheet, viewer paper, PDF) always stays paper-white */
+:root[data-theme=dark]{color-scheme:dark;--bg:#151515;--pane:#1a1a1a;--fld:#252525;--ink:#ededeb;--mute:#8e8e8a;--line:#2d2d2d;--accent:#ededeb;--onacc:#111;--ok:#2bb673;--warn:#f0a030;
+  --onink:#111;--chip:#2a2a2a;--ctl:#3d3d3d;--bd:#3f3f3f;--bx:#5a5a5a;--card:#1f1f1f;--hov:#353535;--lnkh:#b5b5b1;--car:#9a9a96;--xc:#7d7d79;--dot:#303030;--fxl:#272727;--fxh:#252525;--c7:#8e8e8a;--focus:#9a9a96;--barbg:#222;--knob:#fff;--knobon:#151515}
+:root[data-theme=dark] .sheet{box-shadow:0 0 0 1px #2d2d2d}
+.tbtn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;color:var(--ink);flex:none;transition:transform .46s cubic-bezier(.3,1.5,.55,1),background-color .15s}
+.tbtn:hover{background:var(--chip)}
+.tbtn:active{transform:scale(.88);transition-duration:.1s}
+.tbtn svg{width:13px;height:13px;display:block;transition:transform .55s cubic-bezier(.3,1.4,.5,1)}
+:root[data-theme=dark] .tbtn svg{transform:rotate(-40deg)}
+.theming,.theming *,.theming *::before,.theming *::after{transition:background-color .32s ease,color .32s ease,border-color .32s ease,box-shadow .32s ease!important}
+/* motion: pills, press feedback, update blink */
+.pill{position:absolute;left:0;top:0;width:0;height:0;display:none;pointer-events:none;background:var(--ink)}
+.pilled>.pill{display:block}
+.seg>.pill{border-radius:3px}
+.seg.pilled>button.on{background:transparent}
+.tabs{position:relative}
+.tabs.pilled>button.on::after{display:none}
+.tabs>.pill{z-index:1}
+.btn,.go,.vbtn,.xb,.tg,.chip[type=button],.combo .car,.fr,.tabs button,.pgnav .btn{transition:transform .46s cubic-bezier(.3,1.5,.55,1),background-color .15s,box-shadow .15s,opacity .15s}
+.btn:active,.go:active,.vbtn:active,.xb:active,.tg:active,.chip[type=button]:active,.combo .car:active,.pgnav .btn:active{transform:scale(.93);transition-duration:.1s;transition-timing-function:ease-out}
+.seg button:active,.tabs button:active{transform:scale(.92);transition-duration:.1s;transition-timing-function:ease-out}
+.fr:active{transform:scale(.985);transition-duration:.1s;transition-timing-function:ease-out}
+.fr .bx{transition:background-color .15s}
+.lnk{transition:opacity .2s}.lnk:active{opacity:.45;transition-duration:.06s}
+.sheet{transition:transform .46s cubic-bezier(.3,1.5,.55,1)}.sheet:active{transform:scale(.985);transition-duration:.12s}
+.dd{transform-origin:50% 0}
+.chip.upd{animation:lp-blink 1.2s ease-in-out infinite}
+.chip.upd:hover,.chip.upd:focus-visible{animation:none}
+@keyframes lp-blink{0%,100%{opacity:1}50%{opacity:.28}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* export progress */
+.pbar{position:relative;height:6px;border-radius:3px;background:var(--chip);overflow:hidden;margin:16px 0 6px}
+.pfill{position:absolute;left:0;top:0;bottom:0;width:2%;border-radius:3px;background:var(--ink);transition:width .5s cubic-bezier(.3,1.15,.5,1);overflow:hidden}
+.pbar.busy .pfill::after{content:"";position:absolute;left:0;top:0;bottom:0;width:48px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.4),rgba(255,255,255,0));animation:lp-sheen 1.15s linear infinite}
+@keyframes lp-sheen{from{transform:translateX(-48px)}to{transform:translateX(400px)}}
+.pmeta{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11px}
+.plist{margin-top:16px}
+.pst{display:flex;align-items:center;gap:8px;min-height:28px;border-top:1px solid var(--line);color:var(--mute)}
+.pst .ic{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--bd);flex:none;position:relative}
+.pst.now{color:var(--ink);font-weight:500}
+.pst.now .ic{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.pst.now .ic::after{content:"";position:absolute;left:4px;top:4px;width:6px;height:6px;border-radius:50%;background:var(--ink);animation:lp-blink 1s ease-in-out infinite}
+.pst.done{color:var(--ink)}
+.pst.done .ic{background:var(--ink);box-shadow:none}
+.pst.done .ic::after{content:"";position:absolute;left:4.5px;top:2.5px;width:3px;height:6px;border:solid var(--onink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.pst .c{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--mute);font-weight:400}
+.ov .mh .note{flex:none}
 /* full-size viewer */
 .vw{position:fixed;left:0;top:0;right:0;bottom:0;z-index:60;display:none;flex-direction:column;background:#262626;color:#fff}
 .vw.open{display:flex}
@@ -140,6 +189,7 @@ button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:
 .vpaper{background:#fff;box-shadow:0 6px 28px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none}
 .vpaper svg{display:block;pointer-events:none}
 @media(max-width:339px){.vhide{display:none}}
+@media(max-width:319px){.top{gap:5px;padding:0 9px}}
 .pgnav{display:flex;align-items:center;gap:8px;margin-top:6px}
 .pgnav .btn{width:26px;padding:0;font-size:14px}
 .pgnav .btn[disabled]{opacity:.35;cursor:default}
@@ -148,21 +198,21 @@ button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:
 .share{border:1px solid var(--ink);border-radius:6px;padding:10px 12px;margin-bottom:18px}
 .share h3{font-weight:500;font-size:12px;margin:0 0 2px}
 .tree{font-family:var(--mono);font-size:10.5px;line-height:1.65;white-space:pre;overflow:auto;background:var(--fld);border-radius:5px;padding:10px;margin:0}
-.side .tree{background:#fff;box-shadow:0 0 0 1px var(--line)}
-.fx{background:#fff;box-shadow:0 0 0 1px var(--line);border-radius:5px;overflow:hidden}
+.side .tree{background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.fx{background:var(--card);box-shadow:0 0 0 1px var(--line);border-radius:5px;overflow:hidden}
 .fxh{display:flex;justify-content:space-between;padding:5px 10px;font-size:10px;color:var(--mute);border-bottom:1px solid var(--line);background:var(--bg)}
-.fxr{display:flex;align-items:center;gap:6px;width:100%;min-height:26px;padding:2px 10px 2px 8px;border-bottom:1px solid #efefec}
+.fxr{display:flex;align-items:center;gap:6px;width:100%;min-height:26px;padding:2px 10px 2px 8px;border-bottom:1px solid var(--fxl)}
 .fxr:last-child{border-bottom:0}
-.fxr:hover{background:#f3f3f0}
+.fxr:hover{background:var(--fxh)}
 .fxr.root{font-weight:500}
-.car2{width:10px;flex:none;font-size:9px;color:#777;text-align:center}
+.car2{width:10px;flex:none;font-size:9px;color:var(--c7);text-align:center}
 .fic{width:20px;flex:none;display:grid;place-items:center}
 .doc{display:grid;place-items:center;width:20px;height:14px;border-radius:2.5px;color:#fff;font-family:var(--mono);font-size:7px;font-weight:500;letter-spacing:.02em}
 .fn2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
 .kd{flex:none;font-family:var(--mono);font-size:9px;color:var(--mute);white-space:nowrap}
-@media(max-width:359px){.top .chip:not(.acc){display:none}.kd{display:none}}
+@media(max-width:359px){.top .chip:not(.acc){display:none}.chip .vv{display:none}#demo{display:none}.kd{display:none}}
 /* export bar = the orange block */
-.bar{flex:none;background:var(--accent);color:#fff;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;min-height:48px}
+.bar{flex:none;background:var(--barbg);color:#fff;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;min-height:48px}
 .bar .fn{flex:1;min-width:0}
 .bar .fn small{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;opacity:.8}
 .bar .fn b{display:block;font-weight:500;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -193,6 +243,7 @@ button:focus-visible,.in:focus-visible{outline:2px solid #6b6b6b;outline-offset:
     <button class="chip" id="ver" type="button" title="เวอร์ชัน / อัปเดต"></button>
     <span class="sp"></span>
     <span class="seg" id="unitseg"></span>
+    <button class="tbtn" id="theme" type="button" aria-label="สลับธีมมืด / สว่าง" title="สลับธีมมืด / สว่าง"></button>
     <button class="lnk" id="btnPresets" type="button">Presets</button>
   </div>
   <div class="tabs" id="tabs" role="tablist"></div>
@@ -225,6 +276,12 @@ const CEP=!!window.__adobe_cep__;
 const nreq=CEP?(window.require||(window.cep_node&&window.cep_node.require)):null;
 const nfs=nreq?nreq('fs'):null,npath=nreq?nreq('path'):null,nos=nreq?nreq('os'):null;
 let DOC={none:true},THUMB={},THUMBURL={},UPD=null,busy=false;
+const MOON='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z"/></svg>';
+const SUN='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg>';
+function applyTheme(t){const r=document.documentElement;if(t==='dark')r.setAttribute('data-theme','dark');else r.removeAttribute('data-theme');
+  const b=document.getElementById('theme');if(b){b.innerHTML=t==='dark'?SUN:MOON;b.setAttribute('aria-pressed',String(t==='dark'))}}
+let THEME=(()=>{try{return localStorage.getItem('labprint.v1.theme')==='"dark"'?'dark':'light'}catch(e){return 'light'}})();
+applyTheme(THEME);
 /* ---------- storage (try/catch: falls back to memory) ---------- */
 const KEY='labprint.v1';
 const mem={};
@@ -300,7 +357,7 @@ function combo(o){ // o:{key,get,set,ph,pick,make}
     oninput:e=>{text=e.target.value;o.set&&o.set(text);list()},onfocus:()=>open(true)});
   const dd=h('div',{class:'dd'});
   const box=h('div',{class:'combo'},inp,h('button',{class:'car',type:'button','aria-label':'เปิดรายการ preset',onclick:()=>open(!box.classList.contains('open'))},'▾'),dd);
-  function open(v){document.querySelectorAll('.combo.open').forEach(c=>c!==box&&c.classList.remove('open'));box.classList.toggle('open',v);if(v)list()}
+  function open(v){const was=box.classList.contains('open');document.querySelectorAll('.combo.open').forEach(c=>c!==box&&c.classList.remove('open'));box.classList.toggle('open',v);if(v){list();if(!was)spring(dd,t=>({transform:'translateY('+(-6*(1-t)).toFixed(2)+'px) scale('+(.96+.04*t).toFixed(3)+')',opacity:cl(t*1.6,0,1)}),.34,.8)}}
   function list(){dd.textContent='';const arr=P[o.key]||(P[o.key]=[]);
     if(!arr.length)dd.append(h('div',{class:'empty'},'ยังไม่มี preset'));
     arr.forEach((it,i)=>{const label=isObj?it.name:it;
@@ -318,7 +375,7 @@ const field=(label,el)=>h('label',{class:'f'},h('span',null,label),el);
 const text=(obj,prop,ph,type)=>h('input',{class:'in',type:type||'text',placeholder:ph||'',value:obj[prop]||'',oninput:e=>{obj[prop]=e.target.value;changed()}});
 const cfield=(label,key,obj,prop,ph)=>field(label,combo({key,get:()=>obj[prop]||'',set:v=>{obj[prop]=v;changed()},ph}));
 function seg(items,get,set){const s=h('span',{class:'seg'});items.forEach(([v,l])=>s.append(h('button',{type:'button',class:get()===v?'on':'',onclick:()=>{set(v);saveS();render()}},l)));return s}
-const sw=(get,set,label)=>h('button',{class:'sw',type:'button',role:'switch','aria-checked':String(!!get()),'aria-label':label,onclick:()=>{set(!get());saveS();render()}});
+const sw=(get,set,label)=>h('button',{class:'sw',type:'button',role:'switch','aria-checked':String(!!get()),'aria-label':label,onclick:()=>{set(!get());saveS();render()}},h('i',{class:'knob'}));
 
 /* ---------- order sheet (A4 landscape, 842 × 595 pt) ---------- */
 const LOGO='<g fill="#ff3c00"><rect x="676.67" y="213.94" width="54.46" height="54.46"/><polygon points="61.53 76.41 61.53 213.94 61.53 268.4 88.76 241.17 115.99 213.94 115.99 76.41 61.53 76.41"/><path d="M512.54,76.41h-54.46v191.98h147.5l44.49-54.46v-83.06l-50.27-54.46h-87.26ZM598.15,213.94h-85.61v-14.3h85.61v14.3ZM598.15,145.17h-85.61v-14.3h85.61v14.3Z"/><polygon points="364.84 76.41 233.16 268.4 300.54 268.4 377.76 155.81 377.76 268.4 432.22 268.4 432.22 76.41 377.76 76.41 364.84 76.41"/><rect x="115.99" y="213.94" width="99.57" height="54.46"/></g>';
@@ -499,14 +556,17 @@ function previewBlock(){
     h('div',{class:'pvh'},h('span',{class:'chip'},'ใบสั่งพิมพ์'),seg([['split','แยกหน้าละแบบ'],['combined','รวม 4 แบบ/หน้า']],()=>S.sheetMode,v=>{S.sheetMode=v;S.page=0}),h('span',{class:'sp'}),
       h('button',{class:'lnk',type:'button',onclick:()=>openViewer()},'ขยาย ⤢'),
       h('button',{class:'lnk',type:'button',onclick:()=>dlSVG()},'SVG ↓')),
-    h('div',{class:'sheet js-sheet',role:'button',tabindex:'0','aria-label':'ขยายใบสั่งพิมพ์',onclick:()=>openViewer(),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openViewer()}}}),
+    h('div',{class:'sheet js-sheet',role:'button',tabindex:'0','aria-label':'ขยายใบสั่งพิมพ์',onclick:e=>openViewer(e.currentTarget),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openViewer(e.currentTarget)}}}),
     h('div',{class:'pgnav js-pages'}),
     h('div',{class:'pvh',style:'margin-top:14px'},h('span',{class:'chip'},'Folder ที่จะได้')),
     h('div',{class:'js-tree'}))}
+let lastSheetKey=null;
 function refresh(){
   const A=active(),pages=pageCount();if(S.page>=pages)S.page=pages-1;
   const svg=sheetSVG(S.page);
-  document.querySelectorAll('.js-sheet').forEach(e=>{e.innerHTML=svg});
+  const sk=S.sheetMode+'|'+S.page,pk=lastSheetKey;lastSheetKey=sk;
+  document.querySelectorAll('.js-sheet').forEach(e=>{e.innerHTML=svg;if(!pk||pk===sk)return;const sv=e.firstElementChild,[m0,p0]=pk.split('|');
+    if(m0===S.sheetMode){const dir=S.page>+p0?1:-1;spring(sv,t=>({transform:'translateX('+(dir*34*(1-t)).toFixed(2)+'px)'}),.4,.86);fade(sv,.25,1,200)}else{spring(sv,t=>({transform:'scale('+(.97+.03*t).toFixed(4)+')'}),.4,.82);fade(sv,0,1,220)}});
   document.querySelectorAll('.js-tree').forEach(e=>{e.textContent='';e.append(explorer())});
   document.querySelectorAll('.js-pages').forEach(pg=>{pg.textContent='';pg.style.display=pages>1?'':'none';if(pages<2)return;
     const go=d=>{S.page=Math.min(pages-1,Math.max(0,S.page+d));refresh()};
@@ -535,8 +595,10 @@ function render(){
   const tb=document.getElementById('tabs');tb.textContent='';
   TABS.forEach(([k,l],i)=>tb.append(h('button',{type:'button',role:'tab','aria-selected':String(tab===k),class:(tab===k?'on':'')+(k==='sheet'?' only-narrow':''),onclick:()=>{tab=k;save('tab',k);render()}},
     h('i',null,p2(i+1)),l,k==='check'&&warnCount()?h('span',{class:'n',title:'มีรายการต้องดู'}):null)));
-  const M=document.getElementById('main'),st=lastTab===tab?M.scrollTop:0;M.textContent='';
-  M.append(...SECTIONS[tab]());M.scrollTop=st;lastTab=tab;
+  const M=document.getElementById('main'),st=lastTab===tab?M.scrollTop:0,moved=lastTab!=null&&lastTab!==tab;M.textContent='';
+  M.append(...SECTIONS[tab]());M.scrollTop=st;
+  if(moved){const ix=k=>TABS.findIndex(x=>x[0]===k),dir=ix(tab)>ix(lastTab)?1:-1;spring(M,t=>({transform:'translateX('+(dir*26*(1-t)).toFixed(2)+'px)'}),.42,.88);fade(M,0,1,200)}
+  lastTab=tab;
   const sd=document.getElementById('side');sd.textContent='';if(wide)sd.append(previewBlock());
   refresh()}
 mq.addEventListener?mq.addEventListener('change',render):mq.addListener(render);
@@ -618,8 +680,8 @@ function designCard(d,i){
 
 /* ---------- overlay: presets manager + export result ---------- */
 const ov=document.getElementById('ov'),mh=document.getElementById('mh'),mb=document.getElementById('mb');
-const closeM=()=>{ov.classList.remove('open');render()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('open'))closeM()});
+const closeM=()=>closeOv(render);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('open')&&!busy)closeM()});
 function presetsModal(){
   mh.textContent='';mb.textContent='';
   mh.append(h('b',null,'Presets'),h('button',{class:'lnk',type:'button',style:'color:var(--mute)',onclick:()=>{P=JSON.parse(JSON.stringify(DEF));saveP();presetsModal()}},'คืนค่าเริ่มต้น'),h('button',{class:'btn',type:'button',onclick:closeM},'เสร็จ'));
@@ -636,12 +698,80 @@ function presetsModal(){
       c.append(h('div',{class:'padd'},inp,h('button',{class:'btn',type:'button',onclick:add},'＋')))}
     g.append(c)});
   mb.append(g,h('p',{class:'note',style:'margin:18px 0 0'},'กติกา bleed แก้ได้ในแท็บ Bleed · preset เก็บในเครื่องของแต่ละคน ใช้ Export / Import settings เพื่อแชร์'));
-  ov.classList.add('open')}
+  openOv()}
 document.getElementById('btnPresets').onclick=presetsModal;
 document.getElementById('go').onclick=()=>{
   if(CEP)return doExport();
   panelMsg('พร้อม export','นี่คือตัวอย่าง UI ยังไม่ได้ต่อกับ Illustrator ตัวจริงจะสร้าง folder นี้ให้ ('+active().length+' แบบ)',explorer())};
 document.getElementById('ver').onclick=()=>aboutPanel();
+document.getElementById('theme').onclick=()=>{THEME=THEME==='dark'?'light':'dark';save('theme',THEME);const r=document.documentElement;
+  if(!still()){r.classList.add('theming');clearTimeout(window.__thT);window.__thT=setTimeout(()=>r.classList.remove('theming'),380)}
+  applyTheme(THEME);spring(document.querySelector('#theme svg'),t=>({transform:'rotate('+((THEME==='dark'?-40:0)+(THEME==='dark'?90:-90)*(1-t)).toFixed(1)+'deg) scale('+(.6+.4*t).toFixed(3)+')'}),.5,.6)};
+
+/* ---------- motion (look at rest unchanged): springs, sliding pills, morphs between renders ---------- */
+const RM=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+const still=()=>RM.matches;
+const SPR={};
+function springPts(resp,zeta){ // damped spring 0 → 1 (response in s, damping ratio), sampled at 240 Hz
+  const k=Math.pow(2*Math.PI/resp,2),c=2*zeta*Math.sqrt(k),dt=1/240;let x=0,v=0,t=0;const pts=[0];
+  while(t<2){const a=-k*(x-1)-c*v;v+=a*dt;x+=v*dt;t+=dt;pts.push(x);if(t>.05&&Math.abs(1-x)<.001&&Math.abs(v)<.02)break}
+  pts[pts.length-1]=1;return {pts,dur:Math.round(t*1000)}}
+function spring(el,mk,resp,zeta){if(still()||!el||!el.animate)return null;
+  const key=(resp||.4)+'|'+(zeta||.8),s=SPR[key]||(SPR[key]=springPts(resp||.4,zeta||.8)),n=Math.min(48,s.pts.length),fr=[];
+  for(let i=0;i<n;i++){const p=s.pts[Math.round(i*(s.pts.length-1)/(n-1))];fr.push(Object.assign(mk(p),{offset:i/(n-1)}))}
+  try{return el.animate(fr,{duration:s.dur,easing:'linear'})}catch(e){return null}}
+function fade(el,from,to,ms){if(still()||!el||!el.animate)return null;try{return el.animate([{opacity:from},{opacity:to}],{duration:ms||180,easing:'ease-out'})}catch(e){return null}}
+const cl=(x,a,b)=>Math.min(b,Math.max(a,x));
+
+// sliding pill behind the selected item of every .seg and the tab bar
+function placePills(){document.querySelectorAll('.seg,.tabs').forEach(c=>{
+  let p=c.querySelector(':scope>.pill');if(!p){p=document.createElement('i');p.className='pill';p.setAttribute('aria-hidden','true');c.prepend(p)}
+  const b=c.querySelector(':scope>button.on');if(!b||!b.offsetWidth){c.classList.remove('pilled');return}
+  const tabs=c.classList.contains('tabs');
+  p.style.left=b.offsetLeft+'px';p.style.width=b.offsetWidth+'px';
+  p.style.top=(tabs?b.offsetTop+b.offsetHeight-1:b.offsetTop)+'px';p.style.height=(tabs?2:b.offsetHeight)+'px';c.classList.add('pilled')})}
+let pillQ=false;const queuePills=()=>{if(pillQ)return;pillQ=true;queueMicrotask(()=>{pillQ=false;placePills()})};
+if(window.MutationObserver)new MutationObserver(queuePills).observe(document.body,{childList:true,subtree:true});
+window.addEventListener('resize',placePills);
+
+// render() rebuilds the DOM, so state changes are animated from a snapshot taken before the click
+const MORPH='.seg,.tabs,.sw,.fr,.tg';
+function morphKeys(){const seen={},out=[];document.querySelectorAll(MORPH).forEach(e=>{
+  const base=e.classList.contains('seg')||e.classList.contains('tabs')?'s:'+(e.id||[...e.querySelectorAll(':scope>button')].map(b=>b.textContent).join('|'))
+    :e.classList.contains('sw')?'w:'+e.getAttribute('aria-label'):e.classList.contains('fr')?'f:'+(e.querySelector('b')||e).textContent:'t:'+e.textContent;
+  seen[base]=(seen[base]||0)+1;out.push([base+'#'+seen[base],e])});return out}
+function morphState(e){
+  if(e.classList.contains('seg')||e.classList.contains('tabs')){const b=e.querySelector(':scope>button.on');return b&&b.offsetWidth?{l:b.offsetLeft,w:b.offsetWidth}:null}
+  if(e.classList.contains('sw'))return {on:e.getAttribute('aria-checked')==='true'};
+  return {on:e.classList.contains('on')}}
+let SNAP=null;
+document.addEventListener('click',e=>{if(!still()&&e.target.closest&&e.target.closest('.seg button,.tabs button,.sw,.fr,.tg')){SNAP={};morphKeys().forEach(([k,el])=>SNAP[k]=morphState(el))}},true);
+document.addEventListener('click',()=>{if(!SNAP)return;const old=SNAP;SNAP=null;placePills();
+  morphKeys().forEach(([k,e])=>{const o=old[k],n=morphState(e);if(!o||!n)return;
+    if('l' in o){if(o.l===n.l&&o.w===n.w)return;const p=e.querySelector(':scope>.pill');if(!p||!e.classList.contains('pilled'))return;
+      const span=Math.abs(n.l-o.l)*.18; // liquid: the pill stretches while it travels
+      spring(p,t=>{const q=cl(t,0,1),ex=span*Math.sin(Math.PI*q),l=o.l+(n.l-o.l)*t-ex/2,w=Math.max(4,o.w+(n.w-o.w)*t+ex);return {transform:'translateX('+(l-n.l).toFixed(2)+'px)',width:w.toFixed(2)+'px'}},.42,.72);return}
+    if(o.on===n.on)return;
+    if(e.classList.contains('sw')){const kn=e.querySelector('.knob'),a=o.on?12:0,b=n.on?12:0;
+      spring(kn,t=>({transform:'translateX('+(a+(b-a)*t).toFixed(2)+'px)',width:(12+4*(1-cl(t,0,1))).toFixed(2)+'px'}),.36,.68);
+      try{const cs=getComputedStyle(document.documentElement),on=cs.getPropertyValue('--ink').trim(),off=cs.getPropertyValue('--ctl').trim();e.animate([{backgroundColor:o.on?on:off},{backgroundColor:n.on?on:off}],{duration:220,easing:'ease-out'})}catch(_){}}
+    else if(e.classList.contains('fr')){const bx=e.querySelector('.bx');spring(bx,t=>({transform:'scale('+(n.on?.55+.45*t:1.18-.18*t).toFixed(3)+')'}),.34,.5)}
+    else spring(e,t=>({transform:'scale('+(.9+.1*t).toFixed(3)+')'}),.32,.55)})});
+
+// overlays slide up like a sheet; content swaps cross-fade
+function openOv(){
+  if(ovClosing){ovClosing.cancel&&ovClosing.cancel();ovClosing=null}
+  if(ov.classList.contains('open')){spring(mb,t=>({transform:'translateY('+(8*(1-t)).toFixed(2)+'px)',opacity:cl(t*1.5,0,1)}),.32,.9);return}
+  ov.classList.add('open');fade(ov,0,1,200);
+  spring(mh,t=>({transform:'translateY('+(26*(1-t)).toFixed(2)+'px)'}),.46,.86);
+  spring(mb,t=>({transform:'translateY('+(44*(1-t)).toFixed(2)+'px)'}),.5,.86)}
+let ovClosing=null;
+function closeOv(done){
+  if(still()||!ov.animate){ov.classList.remove('open');done&&done();return}
+  if(ovClosing)return;
+  try{mb.animate([{transform:'none'},{transform:'translateY(18px)'}],{duration:170,easing:'ease-in'})}catch(_){}
+  ovClosing=ov.animate([{opacity:1},{opacity:0}],{duration:170,easing:'ease-in'});
+  ovClosing.onfinish=()=>{ovClosing=null;ov.classList.remove('open');done&&done()}}
 
 /* ---------- full-size order-sheet viewer ---------- */
 const vw=document.getElementById('vw'),vb=document.getElementById('vb'),vpaper=document.getElementById('vpaper');
@@ -661,9 +791,25 @@ function vRender(){
   vpaper.innerHTML=sheetSVG(S.page);const sv=vpaper.querySelector('svg');if(sv){sv.setAttribute('width','100%');sv.setAttribute('height','100%')}
   document.getElementById('vpg').textContent=p2(S.page+1)+' / '+p2(pages);document.getElementById('vlabel').textContent=pageLabel(S.page);
   document.getElementById('vpages').style.display=pages>1?'':'none'}
-function vPage(d){const pages=pageCount(),n=Math.min(pages-1,Math.max(0,S.page+d));if(n!==S.page){S.page=n;vRender()}}
-function openViewer(){vRender();vw.classList.add('open');vFit();document.getElementById('vclose').focus()}
-function closeViewer(){vw.classList.remove('open');refresh()}
+function vPage(d){const pages=pageCount(),n=Math.min(pages-1,Math.max(0,S.page+d));if(n!==S.page){S.page=n;vRender();const sv=vpaper.firstElementChild;spring(sv,t=>({transform:'translateX('+(d*40*(1-t)).toFixed(2)+'px)'}),.4,.86);fade(sv,.2,1,200)}}
+let vSrc=null,vClosing=false;
+const vSheet=()=>[...document.querySelectorAll('.js-sheet')].find(e=>e.offsetWidth)||null;
+function vFlip(r0,t,back){const r1=vpaper.getBoundingClientRect(),dx=r0.left-r1.left,dy=r0.top-r1.top,k=r0.width/r1.width;
+  return back?{transform:'translate('+(dx*t).toFixed(2)+'px,'+(dy*t).toFixed(2)+'px) scale('+(1+(k-1)*t).toFixed(4)+')'}:{transform:'translate('+(dx*(1-t)).toFixed(2)+'px,'+(dy*(1-t)).toFixed(2)+'px) scale('+(k+(1-k)*t).toFixed(4)+')'}}
+function openViewer(src){vRender();vw.classList.add('open');vFit();document.getElementById('vclose').focus();
+  src=src&&src.offsetWidth?src:vSheet();vSrc=src;if(still()||!src)return;
+  const r0=src.getBoundingClientRect();vpaper.style.transformOrigin='0 0';
+  spring(vpaper,t=>vFlip(r0,t),.48,.86);
+  try{vw.animate([{backgroundColor:'rgba(38,38,38,0)'},{backgroundColor:'rgb(38,38,38)'}],{duration:240,easing:'ease-out'})}catch(_){}
+  document.querySelectorAll('.vh,.vf').forEach((b,i)=>{spring(b,t=>({transform:'translateY('+((i?1:-1)*14*(1-t)).toFixed(2)+'px)'}),.44,.9);fade(b,0,1,220)});
+  fade(vb,0,1,120)}
+function closeViewer(){if(vClosing)return;const done=()=>{vClosing=false;vw.classList.remove('open');refresh()};
+  const dst=vSheet();if(still()||!dst||!vpaper.animate)return done();vClosing=true;
+  const r0=dst.getBoundingClientRect();vpaper.style.transformOrigin='0 0';
+  const a=vpaper.animate([vFlip(r0,0,true),vFlip(r0,1,true)],{duration:260,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'});
+  try{vw.animate([{backgroundColor:'rgb(38,38,38)'},{backgroundColor:'rgba(38,38,38,0)'}],{duration:260,easing:'ease-in',fill:'forwards'})}catch(_){}
+  document.querySelectorAll('.vh,.vf').forEach(b=>{try{b.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'})}catch(_){}});
+  a.onfinish=()=>{done();vpaper.getAnimations&&vpaper.getAnimations().forEach(x=>x.cancel());[vw,...document.querySelectorAll('.vh,.vf')].forEach(x=>x.getAnimations&&x.getAnimations().forEach(y=>y.cancel()))}}
 document.getElementById('vclose').onclick=closeViewer;
 document.getElementById('vin').onclick=()=>vZoom(VZ.z*1.25);
 document.getElementById('vout').onclick=()=>vZoom(VZ.z/1.25);
@@ -747,7 +893,7 @@ function importReview(name,s,o){
   if(s.presets.bleedRule)box.append(h('span',{class:'tog'},sw(()=>o.rules,v=>{o.rules=v;importReview(name,s,o)},'ใช้กติกา bleed'),'ใช้กติกา bleed จากไฟล์ ('+s.presets.bleedRule.map(r=>(r.max==null?'ที่เหลือ':'≤'+num(r.max)+'cm')+' '+num(r.bleed)+'mm').join(' · ')+')'));
   if(s.defaults)box.append(h('span',{class:'tog'},sw(()=>o.defaults,v=>{o.defaults=v;importReview(name,s,o)},'ใช้ค่าตั้ง export'),'ใช้ค่าตั้ง export จากไฟล์ (format, PDF, ฟอนต์/รูป, bleed, หน่วย)'));
   mb.append(box,h('div',{class:'acts',style:'margin-top:16px'},h('button',{class:'btn',type:'button',onclick:()=>{const n=applySettings(s,o);panelMsg('Import แล้ว',[name,'เพิ่ม/เปลี่ยน '+n+' รายการ'+(o.rules?' · ใช้กติกา bleed จากไฟล์':'')+(o.defaults?' · ใช้ค่าตั้ง export จากไฟล์':'')])}},'นำเข้า')));
-  ov.classList.add('open')}
+  openOv()}
 function applySettings(s,o){let n=0;const label=it=>typeof it==='string'?it:it.name;
   Object.keys(s.presets).forEach(k=>{if(k==='bleedRule')return;const inc=s.presets[k];
     if(o.mode==='replace'){n+=inc.length;P[k]=JSON.parse(JSON.stringify(inc));return}
@@ -876,36 +1022,105 @@ function zipFolder(dir,zipPath){
 
 /* overlays */
 function panelMsg(title,lines,extra){mh.textContent='';mb.textContent='';mh.append(h('b',null,title),h('button',{class:'btn',type:'button',onclick:closeM},'ปิด'));
-  [].concat(lines).forEach(l=>mb.append(h('p',{style:'margin:0 0 8px'},l)));if(extra)mb.append(...[].concat(extra));ov.classList.add('open')}
-function progress(t){mh.textContent='';mb.textContent='';mh.append(h('b',null,'กำลัง export'));mb.append(h('p',{class:'eyebrow'},'กรุณารอ อย่าปิด Illustrator'),h('h2',null,t));ov.classList.add('open');return new Promise(r=>setTimeout(r,60))}
+  [].concat(lines).forEach(l=>mb.append(h('p',{style:'margin:0 0 8px'},l)));if(extra)mb.append(...[].concat(extra));openOv()}
 function diskTree(dir){const kids=nfs.readdirSync(dir).sort().map(n=>{const p=npath.join(dir,n);return nfs.statSync(p).isDirectory()?diskTree(p):{n}});return {n:npath.basename(dir),kids}}
+
+/* ---------- export with live progress ---------- */
+const EXP_ORDER=['jpg','tiff','svg','pdf','eps','ai'],EXP_W={jpg:2,tiff:4,svg:2,pdf:3,eps:3,ai:3};
+const EXP_LABEL={jpg:'JPG preview',tiff:'TIFF',svg:'SVG',pdf:'PDF',eps:'EPS',ai:'AI'};
+const PR={};
+const tick=()=>new Promise(r=>{let d=false;const go=()=>{if(!d){d=true;r()}};try{requestAnimationFrame(()=>setTimeout(go,0))}catch(e){}setTimeout(go,60)});
+const mmss=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function prOpen(stages,total){
+  Object.assign(PR,{stages,total:Math.max(1,total),done:0,t0:Date.now(),stop:false,el:{}});
+  mh.textContent='';mb.textContent='';
+  const el=PR.el;el.time=h('span',{class:'mono note'},'0:00');
+  el.stop=h('button',{class:'btn ghost',type:'button',onclick:()=>{PR.stop=true;el.stop.disabled=true;el.stop.textContent='กำลังหยุด…'}},'หยุด');
+  mh.append(h('b',null,'กำลัง export'),el.time,el.stop);
+  el.title=h('h2',null,'เริ่ม…');el.det=h('p',{class:'sub',style:'margin-bottom:0'},'');
+  el.fill=h('i',{class:'pfill'});el.bar=h('div',{class:'pbar busy'},el.fill);
+  el.pct=h('b',{class:'mono'},'0%');el.cnt=h('span',{class:'mono note'},'');
+  mb.append(h('p',{class:'eyebrow'},'อย่าปิด Illustrator หรือไฟล์งานระหว่างนี้'),el.title,el.det,el.bar,h('div',{class:'pmeta'},el.pct,el.cnt));
+  el.rows={};const list=h('div',{class:'plist'});
+  stages.forEach(s=>{const c=h('span',{class:'c'},'');const r=h('div',{class:'pst'},h('i',{class:'ic'}),h('span',null,s.t),c);el.rows[s.k]={r,c};list.append(r)});
+  mb.append(list);openOv();
+  clearInterval(PR.timer);PR.timer=setInterval(()=>{el.time.textContent=mmss(Date.now()-PR.t0)},500)}
+function prStage(k){let seen=false;PR.stages.forEach(s=>{const r=PR.el.rows[s.k].r;if(s.k===k){seen=true;r.className='pst now'}else if(!seen){if(r.className!=='pst done'){r.className='pst done';spring(r.querySelector('.ic'),t=>({transform:'scale('+(.6+.4*t).toFixed(3)+')'}),.34,.55)}}else r.className='pst'});PR.stage=k}
+function prSay(t,d){const el=PR.el;if(el.title.textContent!==t){el.title.textContent=t;spring(el.title,x=>({transform:'translateY('+(6*(1-x)).toFixed(2)+'px)',opacity:cl(x*1.4,0,1)}),.32,.9)}el.det.textContent=d||''}
+function prCount(k,i,n){const r=PR.el.rows[k];if(r)r.c.textContent=n>1?i+'/'+n:''}
+function prAdd(u){PR.done=Math.min(PR.total,PR.done+u);const p=PR.done/PR.total;PR.el.fill.style.width=(Math.max(.02,p)*100).toFixed(1)+'%';PR.el.pct.textContent=Math.round(p*100)+'%';
+  const el=Date.now()-PR.t0;PR.el.cnt.textContent=p>.08&&p<1&&el>4000?'อีกประมาณ '+mmss(el/p-el):''}
+function prEnd(){clearInterval(PR.timer);PR.timer=null}
+function resultPanel(title,out,warn,note){
+  let nodes=[];try{nodes=[diskTree(out)];nodes[0].root=1}catch(e){}
+  panelMsg(title,[],[h('p',{class:'eyebrow'},out+(PR.t0?' · ใช้เวลา '+mmss(Date.now()-PR.t0):'')),note?h('p',{style:'margin:0 0 10px'},note):null,
+    h('div',{class:'acts',style:'margin:0 0 12px'},h('button',{class:'btn',type:'button',onclick:()=>host('openFolder',{path:out})},'เปิด folder')),
+    warn.length?h('div',{style:'margin-bottom:12px'},...warn.map(t=>h('div',{class:'ck w'},h('span',{class:'d'}),h('div',{class:'t'},t)))):null,
+    explorer(nodes)].filter(Boolean))}
 
 async function doExport(){
   if(busy)return;
   if(DOC.none)return panelMsg('ยังไม่ได้เปิดไฟล์','เปิดไฟล์งานใน Illustrator ก่อน แล้วกด Export อีกครั้ง');
   if(!active().length)return panelMsg('ยังไม่ได้เลือกแบบ','เปิดสวิตช์อย่างน้อย 1 แบบในแท็บ "แบบ"');
-  busy=true;
+  busy=true;let begun=false,r=null;const warn=[];
   try{
-    await progress('เตรียมไฟล์…');await syncDoc(true,1800);
-    const A=active();if(DOC.none||!A.length)return panelMsg('Export ไม่ได้',DOC.err||'ไม่พบแบบที่จะส่ง');
-    const payload={folder:folderName(),start:load('lastOut','')||DOC.dir,designs:A.map((d,i)=>({idx:d.ab,base:baseOf(d,i),prev:prevOf(d,i),bleed:bleedOf(d)})),
+    await syncDoc(false);
+    if(DOC.none)return panelMsg('Export ไม่ได้',DOC.err||'ไม่พบไฟล์งาน');
+    if(!DOC.path)return panelMsg('Export ไม่ได้','ไฟล์นี้ยังไม่เคยบันทึก กรุณา Save ก่อน แล้วกด Export อีกครั้ง');
+    if(!DOC.saved)return panelMsg('Export ไม่ได้','ไฟล์มีการแก้ไขที่ยังไม่ได้บันทึก กรุณา Save ก่อน แล้วกด Export อีกครั้ง');
+    const A=active();if(!A.length)return panelMsg('Export ไม่ได้','ไม่พบแบบที่จะส่ง');
+    const pick=await host('pickFolder',{start:load('lastOut','')||DOC.dir,prompt:'เลือกที่เก็บ folder งาน (LAB.PRINT)'});
+    if(pick.error)return panelMsg('Export ไม่ได้',pick.error);if(!pick.path)return;
+    const fm=EXP_ORDER.filter(k=>S.fmt[k]),pages=pageCount(),needCmyk=S.cmyk&&DOC.color!=='CMYK',fontsOn=S.opt.font==='embed',zipOn=!!S.fmt.zip;
+    const stages=[{k:'thumbs',t:'ภาพ artboard สำหรับใบสั่ง'},{k:'prep',t:'เตรียมสำเนาไฟล์'},{k:'files',t:'Export ไฟล์งาน'},{k:'sheet',t:'สร้างใบสั่งพิมพ์'}];
+    if(fontsOn)stages.push({k:'fonts',t:'แนบไฟล์ฟอนต์'});if(zipOn)stages.push({k:'zip',t:'บีบเป็น zip'});
+    const fileUnits=A.length*fm.reduce((a,k)=>a+EXP_W[k],0);
+    prOpen(stages,A.length+3+(needCmyk?1:0)+fileUnits+pages*2+(fontsOn?1:0)+(zipOn?1:0));
+    // 1 · thumbnails, one artboard at a time (source document)
+    prStage('thumbs');const dir=npath.join(nos.tmpdir(),'labprint_thumbs');
+    for(let i=0;i<A.length;i++){const d=A[i];prSay('ภาพ artboard '+(i+1)+' / '+A.length,d.name);prCount('thumbs',i+1,A.length);await tick();
+      const t=await host('thumbs',{thumbDir:dir,thumbPx:1800,only:[d.ab]});const p=t.thumbs&&t.thumbs[d.ab];
+      if(p){try{const b64=String(nfs.readFileSync(p).toString('base64'));THUMB[d.ab]='data:image/png;base64,'+b64;}catch(e){}}
+      prAdd(1);if(PR.stop)break}
+    if(PR.stop)return stopped(null,warn);
+    // 2 · temp copy, images, fonts, colour
+    prStage('prep');prSay('ทำสำเนาไฟล์และเปิดใน Illustrator',DOC.name);await tick();
+    const payload={folder:folderName(),out:pick.path,designs:A.map((d,i)=>({idx:d.ab,base:baseOf(d,i),prev:prevOf(d,i),bleed:bleedOf(d)})),
       fmt:S.fmt,opt:{pdfStd:S.opt.pdfStd,aiVer:S.opt.aiVer,ppi:S.opt.jpgPpi,font:S.opt.font,img:S.opt.img},cmyk:!!S.cmyk,marks:!!S.bleed.marks};
-    await progress('Illustrator กำลัง export '+A.length+' แบบ…');
-    const r=await host('exportJob',payload);
-    if(r.cancel){closeM();return}
-    if(r.error)return panelMsg('Export ไม่ได้',r.error);
-    save('lastOut',r.parent);const warn=r.warnings||[];
-    await progress('สร้างใบสั่งพิมพ์…');
-    try{const pages=[],n=pageCount();for(let p=0;p<n;p++)pages.push(await rasterSheet(p));writeBytes(npath.join(r.out,orderName()),makePDF(pages))}catch(e){warn.push('สร้างใบสั่งพิมพ์ไม่ได้: '+e.message)}
-    if(S.opt.font==='embed'&&r.fonts&&r.fonts.length){await progress('แนบไฟล์ฟอนต์…');
-      try{const f=copyFonts(r.fonts,npath.join(r.out,'Fonts'));if(f.miss.length)warn.push('แนบฟอนต์ไม่ได้ '+f.miss.length+' ตัว: '+f.miss.join(', '))}catch(e){warn.push('แนบฟอนต์ไม่ได้: '+e.message)}}
-    if(S.fmt.zip){await progress('บีบเป็น zip…');try{zipFolder(r.out,r.out+'.zip')}catch(e){warn.push('zip ไม่ได้: '+e.message)}}
-    let nodes=[];try{nodes=[diskTree(r.out)];nodes[0].root=1}catch(e){}
-    panelMsg('Export เสร็จแล้ว',[],[h('p',{class:'eyebrow'},r.out),
-      h('div',{class:'acts',style:'margin:0 0 12px'},h('button',{class:'btn',type:'button',onclick:()=>host('openFolder',{path:r.out})},'เปิด folder')),
-      warn.length?h('div',{style:'margin-bottom:12px'},...warn.map(t=>h('div',{class:'ck w'},h('span',{class:'d'}),h('div',{class:'t'},t)))):null,
-      explorer(nodes)].filter(Boolean));
-  }catch(e){panelMsg('เกิดข้อผิดพลาด',e.message||String(e))}finally{busy=false}}
+    const b=await host('exportBegin',payload);
+    if(b.cancel){prEnd();closeM();return}
+    if(b.error){prEnd();return panelMsg('Export ไม่ได้',b.error)}
+    begun=true;save('lastOut',b.parent);prAdd(1);
+    const prep=[['images',S.opt.img==='embed'?'Embed รูปภาพ':'คัดลอกไฟล์รูปไปไว้ใน Links/',b.links?b.links+' รูป':'ไม่มีรูปที่ link ไว้'],
+      ['fonts',S.opt.font==='outline'?'แปลงตัวหนังสือเป็น outline':'เตรียมฟอนต์',b.texts?b.texts+' กล่องข้อความ':'ไม่มีกล่องข้อความ']];
+    if(needCmyk)prep.push(['color','แปลงสีเป็น CMYK','ในสำเนาเท่านั้น']);
+    for(const [step,t,d] of prep){prSay(t,d);await tick();const x=await host('exportPrep',{step});if(x.error)throw new Error(x.error);prAdd(1);if(PR.stop)return stopped(b,warn)}
+    // 3 · one file at a time
+    prStage('files');const nf=A.length*fm.length;let k=0;
+    for(let i=0;i<A.length;i++)for(const f of fm){k++;const d=A[i];
+      prSay('แบบที่ '+(i+1)+' / '+A.length+' · บันทึก '+EXP_LABEL[f],d.name+' · '+sizeText(d));prCount('files',k,nf);await tick();
+      const x=await host('exportStep',{i,fmt:f});if(x.error)throw new Error(x.error);prAdd(EXP_W[f]);if(PR.stop)return stopped(b,warn)}
+    prSay('ปิดสำเนาไฟล์','');await tick();
+    r=await host('exportEnd',{});begun=false;(r.warnings||[]).forEach(w=>warn.push(w));
+    // 4 · order sheet, page by page
+    prStage('sheet');
+    try{const out=[];for(let p=0;p<pages;p++){prSay('ใบสั่งพิมพ์ หน้า '+(p+1)+' / '+pages,pageLabel(p));prCount('sheet',p+1,pages);await tick();out.push(await rasterSheet(p));prAdd(2);if(PR.stop)break}
+      if(PR.stop)return stopped(r,warn,'หยุดก่อนสร้างใบสั่งพิมพ์เสร็จ ไฟล์งานถูก export ครบแล้ว');
+      prSay('บันทึกใบสั่งพิมพ์',orderName());await tick();writeBytes(npath.join(r.out,orderName()),makePDF(out))}catch(e){warn.push('สร้างใบสั่งพิมพ์ไม่ได้: '+e.message)}
+    // 5 · fonts, zip
+    if(fontsOn){prStage('fonts');prSay('ค้นหาและคัดลอกไฟล์ฟอนต์',(r.fonts||[]).length+' ฟอนต์');await tick();
+      if(r.fonts&&r.fonts.length)try{const f=copyFonts(r.fonts,npath.join(r.out,'Fonts'));if(f.miss.length)warn.push('แนบฟอนต์ไม่ได้ '+f.miss.length+' ตัว: '+f.miss.join(', '))}catch(e){warn.push('แนบฟอนต์ไม่ได้: '+e.message)}
+      prAdd(1)}
+    if(zipOn){prStage('zip');prSay('บีบเป็น zip',npath.basename(r.out)+'.zip');await tick();try{zipFolder(r.out,r.out+'.zip')}catch(e){warn.push('zip ไม่ได้: '+e.message)}prAdd(1)}
+    prStage('');prAdd(PR.total);prSay('เสร็จแล้ว','');await new Promise(z=>setTimeout(z,350));prEnd();
+    resultPanel('Export เสร็จแล้ว',r.out,warn);
+  }catch(e){prEnd();if(begun)try{await host('exportEnd',{})}catch(_){}panelMsg('เกิดข้อผิดพลาด',e.message||String(e))}
+  finally{busy=false;prEnd()}}
+async function stopped(b,warn,note){
+  prEnd();let r=b&&b.out?b:null;
+  if(b&&!b.files){try{const e=await host('exportEnd',{});if(e.out)r=e;(e.warnings||[]).forEach(w=>warn.push(w))}catch(_){}}
+  if(r&&r.out)resultPanel('หยุด export แล้ว',r.out,warn,note||'folder นี้ยังไม่ครบ (ไม่มีใบสั่งพิมพ์) กด Export ใหม่ได้ทุกเมื่อ');
+  else panelMsg('หยุด export แล้ว','ยังไม่ได้สร้างไฟล์ใดๆ')}
 
 /* update from GitHub */
 const cmpV=(a,b)=>{const x=String(a).split('.'),y=String(b).split('.');for(let i=0;i<3;i++){const d=(+x[i]||0)-(+y[i]||0);if(d)return d}return 0};
@@ -928,13 +1143,14 @@ function aboutPanel(note){
   if(CEP&&REPO){btns.append(h('button',{class:'btn ghost',type:'button',onclick:async()=>{try{const v=await checkUpdate();render();aboutPanel(UPD?null:'เป็นเวอร์ชันล่าสุดแล้ว ('+v.version+')')}catch(e){aboutPanel(e.message)}}},'ตรวจอัปเดต'));
     if(UPD)btns.append(h('button',{class:'btn',type:'button',onclick:async()=>{try{aboutPanel('กำลังอัปเดต…');await applyUpdate();location.reload()}catch(e){aboutPanel('อัปเดตไม่สำเร็จ: '+e.message)}}},'อัปเดตเป็น '+UPD.version));}
   panelMsg('LAB.PRINT '+VERSION,[],[line,btns,h('p',{class:'note',style:'margin-top:14px'},REPO?'github.com/'+REPO:''),h('p',{class:'note'},'ถ้าอัปเดตแล้วหน้าตาไม่เปลี่ยน ให้ปิดแล้วเปิด Illustrator ใหม่ 1 ครั้ง')])}
-function verChip(){const c=document.getElementById('ver');c.textContent=UPD?'Update '+UPD.version:'v'+VERSION;c.classList.toggle('acc',!!UPD)}
+function verChip(){const c=document.getElementById('ver'),was=c.classList.contains('upd');c.textContent='';if(UPD)c.append('Update',h('span',{class:'vv'},' '+UPD.version));else c.textContent='v'+VERSION;c.classList.toggle('acc',!!UPD);c.classList.toggle('upd',!!UPD);c.title=UPD?'มีเวอร์ชันใหม่ '+UPD.version+' · กดเพื่ออัปเดต':'เวอร์ชัน / อัปเดต';if(UPD&&!was)spring(c,t=>({transform:'scale('+(.6+.4*t).toFixed(3)+')'}),.38,.5)}
 async function initCEP(){
   document.getElementById('demo').style.display='none';
   await evalHost('$.evalFile('+lit(extDir()+'/host/host.jsx')+');"ok"');
   ['documentAfterActivate','documentAfterSave','documentAfterDeactivate'].forEach(ev=>{try{window.__adobe_cep__.addEventListener(ev,syncSoon)}catch(e){}});
   await syncDoc(true);
-  checkUpdate().then(()=>{verChip()}).catch(()=>{});}
+  checkUpdate().then(()=>{verChip()}).catch(()=>{});
+  setInterval(()=>{if(!UPD)checkUpdate().then(verChip).catch(()=>{})},20*60*1000);}
 
 verChip();render();
 if(CEP)initCEP().catch(e=>panelMsg('เชื่อมต่อ Illustrator ไม่ได้',e.message||String(e)));

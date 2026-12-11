@@ -10,7 +10,11 @@ DOC={"name":"menu.ai","saved":True,"path":"/Users/t/menu.ai","dir":"/Users/t","c
 MOCK="""window.__w={};const TH=%s;
 window.__adobe_cep__={getSystemPath:()=>'file:///x',addEventListener:()=>{},evalScript:(code,cb)=>{let r='ok';
  if(code.indexOf('"getDoc"')>0)r=JSON.stringify(%s);
- else if(code.indexOf('"exportJob"')>0)r=JSON.stringify({ok:true,out:'/o/J',parent:'/o',files:[],fonts:[],warnings:[]});
+ else if(code.indexOf('"pickFolder"')>0)r='{"path":"/Users/t/out"}';
+  else if(code.indexOf('"thumbs"')>0)r='{"thumbs":[]}';
+  else if(code.indexOf('"exportBegin"')>0){window.__payload=JSON.parse(JSON.parse(code.slice(code.indexOf(',')+1,-1)));r=JSON.stringify({ok:true,out:'/Users/t/out/'+window.__payload.folder,parent:'/Users/t/out',links:1,texts:2})}
+  else if(code.indexOf('"exportPrep"')>0||code.indexOf('"exportStep"')>0)r='{"ok":true}';
+  else if(code.indexOf('"exportEnd"')>0)r=JSON.stringify({ok:true,out:'/Users/t/out/'+(window.__payload||{}).folder,parent:'/Users/t/out',files:['a.pdf'],fonts:['GoogleSans-Regular'],warnings:['ทดสอบคำเตือน']});
  setTimeout(()=>cb(r),5)}};
 window.require=m=>({fs:{readFileSync:p=>({toString:()=>TH[p]||''}),writeFileSync:(p,d)=>{window.__w[p]=d},mkdirSync:()=>{},readdirSync:()=>[],statSync:()=>({isDirectory:()=>false})},
  path:{join:(...a)=>a.join('/'),basename:p=>p.split('/').pop(),dirname:p=>p.split('/').slice(0,-1).join('/')},
@@ -53,7 +57,10 @@ async def main():
         check(bb==0,'long texts stay inside the spec block')
         # export → PDF page count
         await pg.evaluate("()=>{S.designs=S.designs.slice(0,3);S.designs[0].name='Artboard 1';S.designs[0].note='';render()}")
-        await pg.click('#go'); await pg.wait_for_timeout(6000)
+        await pg.click('#go')
+        for _ in range(100):
+            await pg.wait_for_timeout(200)
+            if await pg.evaluate("()=>document.querySelector('#mh b')?.textContent==='Export เสร็จแล้ว'"): break
         pdf=[k for k in await pg.evaluate("Object.keys(window.__w)") if k.endswith('.pdf')]
         if pdf:
             import base64; data=base64.b64decode(await pg.evaluate("k=>window.__w[k]",pdf[0])); open(OUT+'/order13.pdf','wb').write(data)

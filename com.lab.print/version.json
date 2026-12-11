@@ -1,6 +1,6 @@
 {
-  "version": "0.1.3",
-  "notes": "ใบสั่งพิมพ์: หน้าภาพรวม + แยกหน้าละแบบ ภาพใหญ่ขึ้น",
+  "version": "0.1.4",
+  "notes": "แถบ progress ตอน export + ปุ่มหยุด · ธีมมืด · animation แบบสปริง · ป้ายอัปเดตกะพริบ",
   "files": [
     "index.html",
     "host/host.jsx",
